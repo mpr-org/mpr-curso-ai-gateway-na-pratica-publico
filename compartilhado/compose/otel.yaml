@@ -1,0 +1,43 @@
+# Bloco compartilhado: OpenTelemetry Collector e Jaeger (aula 6.3).
+# O gateway manda para http://otel-collector:4318. UI do Jaeger em
+# http://127.0.0.1:16686. Traces em memória: somem quando o Jaeger para.
+# Tem caminho relativo: entra numa entrada própria do `include`, sem
+# `project_directory`.
+services:
+  otel-collector:
+    profiles: [observabilidade]
+    image: otel/opentelemetry-collector:0.166.0@sha256:5dfb40297a8da893e4e9b6b98d3ddbdd9082f73611170d6381e355e08b235334
+    command: ["--config=/etc/otelcol/config.yaml"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    environment:
+      # 80% do limit_mib do memory_limiter (../otel/collector.yaml).
+      GOMEMLIMIT: 205MiB
+    volumes:
+      - ../otel/collector.yaml:/etc/otelcol/config.yaml:ro
+    depends_on:
+      jaeger:
+        condition: service_healthy
+
+  jaeger:
+    profiles: [observabilidade]
+    # 2.20.0 de propósito: a 2.21.0 removeu rotas HTTP v1 que a fonte de dados
+    # Jaeger do Grafana 13.3.2 (plugin 13.0.8) usa. Medido com a 2.23.0: a busca
+    # falha, e o teste de conexão ou o trace por ID também, conforme a opção do
+    # plugin. Só a minor mais recente tem suporte: reveja ao trocar o Grafana.
+    # https://github.com/jaegertracing/jaeger/pull/9260
+    image: jaegertracing/jaeger:2.20.0@sha256:46a886260e04002d8f45e213fc39063fa11a50446048fdaa64786fc0840cb9f8
+    # Sem arquivo de configuração: all-in-one em memória. O limite troca os
+    # traces mais antigos pelos novos.
+    command: ["--set=extensions.jaeger_storage.backends.some_storage.memory.max_traces=20000"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # Sem read_only: não está comprovado que a imagem não grava fora do /tmp.
+    ports:
+      - "127.0.0.1:16686:16686"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:13133/status"]
+      interval: 5s
+      timeout: 5s
+      retries: 20

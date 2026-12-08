@@ -1,0 +1,13 @@
+# Mudanças da aula 7.3 no gateway: lê o config.yaml, agora com as ferramentas,
+# e entra também na rede interna das ferramentas (só ele alcança o servidor).
+services:
+  litellm:
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    networks: [default, ferramentas]
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+    depends_on:
+      simulado:
+        condition: service_healthy
+      ferramentas:
+        condition: service_healthy

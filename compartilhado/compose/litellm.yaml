@@ -1,0 +1,25 @@
+# Bloco compartilhado: o gateway. Entra numa aula pelo `include` do compose.yaml dela.
+# Não use caminhos relativos aqui: eles são resolvidos a partir da pasta da aula.
+services:
+  litellm:
+    # LiteLLM 1.108.21 (LTS). Mesmo digest de ../litellm/Dockerfile: atualize os dois juntos.
+    image: ghcr.io/berriai/litellm:1.108.21@sha256:3feea1510aece7a1a867268a802559a800d3eaad56bd658fd4f917c15cac70e1
+    ports:
+      - "127.0.0.1:4000:4000"
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?preencha .env}
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?preencha .env}
+      DATABASE_URL: postgresql://litellm:${POSTGRES_PASSWORD:?preencha .env}@postgres:5432/litellm
+      STORE_MODEL_IN_DB: "True"
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/readiness', timeout=5)"]
+      interval: 10s
+      timeout: 10s
+      retries: 6
+      start_period: 120s

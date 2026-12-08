@@ -1,0 +1,5 @@
+# Motor do analisador: só português. Precisa bater com nlp.yaml e reconhecedores.yaml,
+# senão o analisador não sobe ("supported languages have to be consistent").
+supported_languages:
+  - pt
+default_score_threshold: 0

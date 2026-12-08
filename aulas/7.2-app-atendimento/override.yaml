@@ -1,0 +1,9 @@
+# Mudanças da aula 7.2 no gateway: lê o config.yaml.
+services:
+  litellm:
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+    depends_on:
+      simulado:
+        condition: service_healthy

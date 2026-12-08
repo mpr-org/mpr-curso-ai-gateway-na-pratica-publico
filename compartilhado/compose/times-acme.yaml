@@ -1,0 +1,26 @@
+# Bloco compartilhado: cria os times da Acme e a chave virtual de cada um.
+# Roda a cada `up` e termina. Entra na aula 7.2.
+# Tem caminho relativo: entra numa entrada do `include` sem `project_directory`,
+# com `env_file`, junto dos outros blocos da Acme.
+services:
+  criar-times:
+    image: python:3.13.18-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
+    command: ["python", "-u", "/app/criar_times.py"]
+    # root só para gravar no volume novo; sem nenhuma capacidade extra.
+    user: "0:0"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?preencha .env}
+      LITELLM_URL: http://litellm:4000
+      TIMES: atendimento
+    volumes:
+      - ../acme/criar_times.py:/app/criar_times.py:ro
+      - chave-atendimento:/chaves/atendimento
+    depends_on:
+      litellm:
+        condition: service_healthy
+
+volumes:
+  chave-atendimento:

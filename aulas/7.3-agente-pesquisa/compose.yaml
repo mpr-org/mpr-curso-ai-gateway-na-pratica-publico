@@ -1,0 +1,18 @@
+# Estado no fim da aula 7.3: a aula 7.2 mais o agente do time Pesquisa e as
+# ferramentas MCP.
+name: acme-ai-gateway
+include:
+  - path:
+      - ../../compartilhado/compose/postgres.yaml
+      - ../../compartilhado/compose/litellm.yaml
+      - override.yaml
+    project_directory: .
+    env_file: ../../.env
+  - path: ../../compartilhado/compose/simulado.yaml
+    env_file: ../../.env
+  - path:
+      - ../../compartilhado/compose/times-acme.yaml
+      - ../../compartilhado/compose/app-atendimento.yaml
+      - ../../compartilhado/compose/ferramentas-acme.yaml
+      - ../../compartilhado/compose/agente-pesquisa.yaml
+    env_file: ../../.env

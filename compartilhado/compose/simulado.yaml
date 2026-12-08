@@ -1,0 +1,26 @@
+# Bloco compartilhado: o provedor simulado. Dentro da rede do compose ele
+# atende em http://simulado:8000/v1. Mude o comportamento no .env e rode
+# `docker compose up -d`: o contêiner é recriado, sem rebuild.
+services:
+  simulado:
+    image: python:3.13.18-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
+    command: ["python", "-u", "/app/servidor.py"]
+    user: "65534:65534"
+    read_only: true
+    volumes:
+      - ../simulado/servidor.py:/app/servidor.py:ro
+    environment:
+      SIMULADO_NOME: simulado
+      SIMULADO_LATENCIA_MS: ${SIMULADO_LATENCIA_MS:-200}
+      SIMULADO_TAXA_500: ${SIMULADO_TAXA_500:-0}
+      SIMULADO_TAXA_429: ${SIMULADO_TAXA_429:-0}
+      SIMULADO_INDISPONIVEL: ${SIMULADO_INDISPONIVEL:-0}
+      SIMULADO_REGISTRAR_TEXTO: ${SIMULADO_REGISTRAR_TEXTO:-0}
+      SIMULADO_TIMEOUT_TAXA: ${SIMULADO_TIMEOUT_TAXA:-0}
+      SIMULADO_TIMEOUT_MS: ${SIMULADO_TIMEOUT_MS:-60000}
+      SIMULADO_USAGE_SEMPRE: ${SIMULADO_USAGE_SEMPRE:-0}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 5

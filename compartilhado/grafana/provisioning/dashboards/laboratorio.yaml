@@ -1,0 +1,17 @@
+apiVersion: 1
+providers:
+  - name: laboratorio
+    folder: AI Gateway
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /etc/grafana/paineis
+  # Painel oficial do k6, baixado pelo serviço painel-k6.
+  - name: k6
+    folder: AI Gateway
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana-baixados

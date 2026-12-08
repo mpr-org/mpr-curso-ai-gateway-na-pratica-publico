@@ -1,0 +1,4 @@
+# Fim de linha LF também no Windows/WSL2: CRLF quebra os scripts e o .env.
+*.sh text eol=lf
+*.py text eol=lf
+.env.example text eol=lf

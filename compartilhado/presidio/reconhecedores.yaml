@@ -1,0 +1,19 @@
+# Reconhecedores ligados no analisador, todos para o idioma pt.
+# O SpacyRecognizer (PERSON, LOCATION) entra sozinho a partir de nlp.yaml.
+supported_languages:
+  - pt
+global_regex_flags: 26
+
+recognizers:
+  - name: EmailRecognizer
+    type: predefined
+
+  - name: UrlRecognizer
+    type: predefined
+
+  - name: IpRecognizer
+    type: predefined
+
+  # Nosso: compartilhado/presidio/reconhecedor_cpf.py (carregado por app_br.py).
+  - name: BrCpfRecognizer
+    type: predefined

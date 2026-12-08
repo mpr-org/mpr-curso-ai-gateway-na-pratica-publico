@@ -1,0 +1,990 @@
+{
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "uid": "acme-custo",
+  "title": "Custo do AI Gateway",
+  "description": "Preço de tabela, custo efetivo, orçamento, gasto e tokens.",
+  "tags": [
+    "ai-gateway",
+    "litellm",
+    "custo"
+  ],
+  "links": [
+    {
+      "title": "Operação do AI Gateway",
+      "type": "link",
+      "url": "/d/acme-operacao",
+      "icon": "dashboard",
+      "tooltip": "Tráfego, erros, latência e fallbacks",
+      "keepTime": true,
+      "includeVars": true,
+      "targetBlank": false,
+      "asDropdown": false,
+      "tags": []
+    }
+  ],
+  "panels": [
+    {
+      "type": "row",
+      "title": "Custo por 1 milhão de tokens (aula 6.2)",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1
+    },
+    {
+      "type": "text",
+      "title": "De onde vêm os preços",
+      "options": {
+        "mode": "markdown",
+        "content": "**Preço de tabela:** lido ao vivo de `/model/info` do gateway (datasource Infinity), em USD por 1 milhão de tokens.\n\n**Mapa de preços:** o arquivo local embutido na imagem do LiteLLM **1.108.21** (`litellm/model_prices_and_context_window_backup.json`), usado com `LITELLM_LOCAL_MODEL_COST_MAP=True`. Referência de data: commit da tag v1.108.21 (`230d42e3`), de **28/11/2026**. Não é consulta ao site do provedor: confira o preço vigente antes de decidir algo.\n\n**Simulado:** os preços de `atendimento-*` e `pesquisa-*` são **fictícios**, definidos em `model_info` na configuração.\n\n**Faixas e modalidades não mostradas:** a tabela traz só o preço base de entrada e saída. No mapa há faixas mais caras, como `claude-haiku-5-5` acima de 100 mil tokens (USD 0,50 entrada e 2,50 saída por 1M) e `gpt-6-luna` acima de 272 mil tokens (USD 0,20 e 0,75), além de preços de cache e de lote.\n\n**Custo efetivo:** gasto registrado pelo gateway / tokens totais, por grupo pedido; mistura entrada e saída, então fica entre os dois preços. Chamada atendida por fallback é contada no grupo reserva. Os grupos `referencia-*` nunca são chamados e por isso não têm custo efetivo."
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 1
+      },
+      "id": 2
+    },
+    {
+      "type": "table",
+      "title": "Preço de tabela (USD por 1M de tokens)",
+      "description": "Ao vivo de /model/info. Linhas idênticas (grupo com dois deployments de mesmo preço) aparecem uma vez. Se der 401, a chave de leitura foi recriada com o Grafana no ar: reinicie o Grafana.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "litellm-info"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "litellm-info"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "http://litellm:4000/model/info",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "$distinct(data.{\"grupo\": model_name, \"modelo\": litellm_params.model, \"entrada\": model_info.input_cost_per_token * 1000000, \"saida\": model_info.output_cost_per_token * 1000000})",
+          "columns": [
+            {
+              "selector": "grupo",
+              "text": "grupo",
+              "type": "string"
+            },
+            {
+              "selector": "modelo",
+              "text": "modelo",
+              "type": "string"
+            },
+            {
+              "selector": "entrada",
+              "text": "entrada",
+              "type": "number"
+            },
+            {
+              "selector": "saida",
+              "text": "saida",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "indexByName": {
+              "grupo": 0,
+              "modelo": 1,
+              "entrada": 2,
+              "saida": 3
+            },
+            "renameByName": {
+              "entrada": "entrada / 1M",
+              "saida": "saída / 1M"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "entrada / 1M"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "saída / 1M"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 9
+      },
+      "id": 3
+    },
+    {
+      "type": "table",
+      "title": "Custo efetivo (USD por 1M de tokens)",
+      "description": "Acumulado desde a partida do gateway, por requested_model. Os contadores zeram quando o gateway reinicia.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (requested_model) (litellm_spend_metric_total{team_alias=~\"$team_alias\",requested_model=~\"$requested_model\"}) / sum by (requested_model) (litellm_total_tokens_metric_total{team_alias=~\"$team_alias\",requested_model=~\"$requested_model\"}) * 1e6",
+          "legendFormat": "__auto",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (requested_model) (litellm_input_tokens_metric_total{team_alias=~\"$team_alias\",requested_model=~\"$requested_model\"}) / sum by (requested_model) (litellm_total_tokens_metric_total{team_alias=~\"$team_alias\",requested_model=~\"$requested_model\"})",
+          "legendFormat": "__auto",
+          "refId": "B",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (requested_model) (litellm_total_tokens_metric_total{team_alias=~\"$team_alias\",requested_model=~\"$requested_model\"})",
+          "legendFormat": "__auto",
+          "refId": "C",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "requested_model": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3
+            },
+            "renameByName": {
+              "requested_model": "grupo",
+              "Value #A": "efetivo / 1M",
+              "Value #B": "fração de entrada",
+              "Value #C": "tokens"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "efetivo / 1M"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "fração de entrada"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "tokens"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "short"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 9
+      },
+      "id": 4
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Janela automática do Grafana (no mínimo 20 s com coleta a cada 5 s); sem tokens na janela não há ponto.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 18
+      },
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (requested_model) (rate(litellm_spend_metric_total{team_alias=~\"$team_alias\",requested_model=~\"$requested_model\"}[$__rate_interval])) / sum by (requested_model) (rate(litellm_total_tokens_metric_total{team_alias=~\"$team_alias\",requested_model=~\"$requested_model\"}[$__rate_interval])) * 1e6",
+          "legendFormat": "{{requested_model}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "title": "Custo efetivo por 1M de tokens ao longo do tempo",
+      "type": "timeseries",
+      "id": 5
+    },
+    {
+      "type": "row",
+      "title": "Orçamento por time",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 26
+      },
+      "id": 6
+    },
+    {
+      "type": "gauge",
+      "title": "Orçamento consumido por time",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "1 - restante / máximo, calculado por time (id e alias, para dois times de mesmo alias não se misturarem); a legenda mostra o alias. O limite vermelho em 80% é o mesmo do alerta \"Orçamento do time acima de 80%\". Só times com orçamento máximo. Filtra só por Time.",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "1 - (min by (team, team_alias) (litellm_remaining_team_budget_metric{team_alias=~\"$team_alias\"}) / max by (team, team_alias) (litellm_team_max_budget_metric{team_alias=~\"$team_alias\"}))",
+          "legendFormat": "{{team_alias}}",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1,
+          "decimals": 1,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.8
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "showThresholdMarkers": true,
+        "showThresholdLabels": true
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 27
+      },
+      "id": 7
+    },
+    {
+      "type": "bargauge",
+      "title": "Orçamento máximo e restante por time",
+      "description": "Orçamento máximo e quanto resta, em USD, por time. Só times com orçamento máximo. Filtra só por Time.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "max by (team, team_alias) (litellm_team_max_budget_metric{team_alias=~\"$team_alias\"})",
+          "legendFormat": "{{team_alias}} | máximo",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "min by (team, team_alias) (litellm_remaining_team_budget_metric{team_alias=~\"$team_alias\"})",
+          "legendFormat": "{{team_alias}} | restante",
+          "refId": "B",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "decimals": 4
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayMode": "basic",
+        "orientation": "horizontal",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 27
+      },
+      "id": 8
+    },
+    {
+      "type": "row",
+      "title": "Gasto e tokens por time e grupo",
+      "collapsed": false,
+      "panels": [],
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 35
+      },
+      "id": 9
+    },
+    {
+      "type": "table",
+      "title": "Gasto e tokens por time e grupo (acumulado)",
+      "description": "Contadores desde a partida do gateway.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (team_alias, requested_model) (litellm_spend_metric_total{team_alias=~\"$team_alias\",requested_model=~\"$requested_model\"})",
+          "legendFormat": "__auto",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (team_alias, requested_model) (litellm_input_tokens_metric_total{team_alias=~\"$team_alias\",requested_model=~\"$requested_model\"})",
+          "legendFormat": "__auto",
+          "refId": "B",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (team_alias, requested_model) (litellm_output_tokens_metric_total{team_alias=~\"$team_alias\",requested_model=~\"$requested_model\"})",
+          "legendFormat": "__auto",
+          "refId": "C",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (team_alias, requested_model) (litellm_total_tokens_metric_total{team_alias=~\"$team_alias\",requested_model=~\"$requested_model\"})",
+          "legendFormat": "__auto",
+          "refId": "D",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "team_alias": 0,
+              "requested_model": 1,
+              "Value #A": 2,
+              "Value #B": 3,
+              "Value #C": 4,
+              "Value #D": 5
+            },
+            "renameByName": {
+              "team_alias": "time",
+              "requested_model": "grupo",
+              "Value #A": "gasto",
+              "Value #B": "tokens de entrada",
+              "Value #C": "tokens de saída",
+              "Value #D": "tokens totais"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "gasto"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "currencyUSD"
+              },
+              {
+                "id": "decimals",
+                "value": 4
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 36
+      },
+      "id": 10
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Ritmo de gasto de cada time em cada grupo pedido: taxa do contador de gasto, convertida para USD por minuto.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 44
+      },
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (team_alias, requested_model) (rate(litellm_spend_metric_total{team_alias=~\"$team_alias\",requested_model=~\"$requested_model\"}[$__rate_interval])) * 60",
+          "legendFormat": "{{team_alias}} | {{requested_model}}",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "title": "Gasto por time e grupo (USD por minuto)",
+      "type": "timeseries",
+      "id": 11
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Tokens de entrada e de saída por segundo, por time e grupo pedido.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisBorderShow": false,
+            "axisCenteredZero": false,
+            "axisColorMode": "text",
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "barWidthFactor": 0.6,
+            "drawStyle": "line",
+            "fillOpacity": 0,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "insertNulls": false,
+            "lineInterpolation": "linear",
+            "lineWidth": 1,
+            "pointSize": 5,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": false,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 44
+      },
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (team_alias, requested_model) (rate(litellm_input_tokens_metric_total{team_alias=~\"$team_alias\",requested_model=~\"$requested_model\"}[$__rate_interval]))",
+          "legendFormat": "{{team_alias}} | {{requested_model}} | entrada",
+          "refId": "A",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "editorMode": "code",
+          "expr": "sum by (team_alias, requested_model) (rate(litellm_output_tokens_metric_total{team_alias=~\"$team_alias\",requested_model=~\"$requested_model\"}[$__rate_interval]))",
+          "legendFormat": "{{team_alias}} | {{requested_model}} | saída",
+          "refId": "B",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "title": "Tokens por segundo, por time e grupo",
+      "type": "timeseries",
+      "id": 12
+    }
+  ],
+  "schemaVersion": 41,
+  "version": 1,
+  "refresh": "10s",
+  "templating": {
+    "list": [
+      {
+        "name": "team_alias",
+        "label": "Time",
+        "description": "Alias do time. Não filtra a tabela de preços; o orçamento filtra só por time.",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(litellm_proxy_total_requests_metric_total{route=\"/v1/chat/completions\"}, team_alias)",
+        "query": {
+          "query": "label_values(litellm_proxy_total_requests_metric_total{route=\"/v1/chat/completions\"}, team_alias)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 2,
+        "sort": 1,
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".*",
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": []
+      },
+      {
+        "name": "requested_model",
+        "label": "Grupo pedido",
+        "description": "Grupo de modelos do pedido. Pedido atendido por fallback conta no grupo reserva nas métricas do gateway. Não filtra a tabela de preços; o orçamento filtra só por time.",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "definition": "label_values(litellm_proxy_total_requests_metric_total{route=\"/v1/chat/completions\"}, requested_model)",
+        "query": {
+          "query": "label_values(litellm_proxy_total_requests_metric_total{route=\"/v1/chat/completions\"}, requested_model)",
+          "refId": "PrometheusVariableQueryEditor-VariableQuery"
+        },
+        "refresh": 2,
+        "sort": 1,
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".*",
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": []
+      }
+    ]
+  },
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "timepicker": {},
+  "timezone": "browser",
+  "weekStart": ""
+}

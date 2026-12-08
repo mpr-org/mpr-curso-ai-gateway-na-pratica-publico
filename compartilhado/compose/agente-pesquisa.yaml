@@ -1,0 +1,31 @@
+# Bloco compartilhado: o agente do time Pesquisa. Entra na aula 7.3, junto de
+# times-acme.yaml e ferramentas-acme.yaml. Não sobe sozinho:
+#   docker compose run --rm agente-pesquisa "sua pergunta"
+# Contexto de build em ../acme/agente.
+services:
+  # Acrescenta o time Pesquisa e o volume da chave dele ao criar-times.
+  criar-times:
+    environment:
+      TIMES: atendimento,pesquisa
+    volumes:
+      - chave-pesquisa:/chaves/pesquisa
+
+  agente-pesquisa:
+    profiles: [agente]
+    build: ../acme/agente
+    environment:
+      URL_GATEWAY: http://litellm:4000
+      ARQUIVO_CHAVE: /chave/litellm
+    volumes:
+      - chave-pesquisa:/chave:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      criar-times:
+        condition: service_completed_successfully
+      ferramentas:
+        condition: service_healthy
+
+volumes:
+  chave-pesquisa:

@@ -1,0 +1,11 @@
+# Mudanças da aula 5.3 no gateway: lê o config.yaml e carrega o guardrail.
+# O LiteLLM procura aurora.py na pasta do config, por isso os dois ficam em /app.
+services:
+  litellm:
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+      - ../../compartilhado/guardrails/aurora.py:/app/aurora.py:ro
+    depends_on:
+      simulado:
+        condition: service_healthy

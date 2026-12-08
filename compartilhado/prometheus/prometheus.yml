@@ -1,0 +1,22 @@
+# Prometheus do laboratório: coleta o gateway e recebe o k6 por remote write.
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+# Retenção curta: é um laboratório.
+storage:
+  tsdb:
+    retention:
+      time: 2d
+      size: 512MB
+
+scrape_configs:
+  - job_name: litellm
+    # Com a barra final: sem ela o gateway responde 307.
+    metrics_path: /metrics/
+    authorization:
+      type: Bearer
+      # Chave virtual de leitura, criada pelo serviço chave-observabilidade.
+      credentials_file: /chave/litellm
+    static_configs:
+      - targets: ["litellm:4000"]

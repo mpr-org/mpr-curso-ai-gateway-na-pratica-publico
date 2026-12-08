@@ -1,0 +1,30 @@
+# Bloco compartilhado: o gerador de carga (k6). Não sobe no `up`: só roda com
+#   docker compose run --rm -e CHAVE carga
+# Tem caminho relativo: entra numa entrada própria do `include`, sem
+# `project_directory`, como o simulado.yaml.
+# Sem `depends_on` de propósito: rodar a carga não pode religar um provedor que
+# você parou para testar o fallback.
+services:
+  carga:
+    profiles: [carga]
+    image: grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276
+    command:
+      - run
+      - --quiet
+      - --no-color
+      - --no-usage-report
+      - --log-format=raw
+      - /scripts/carga.js
+    environment:
+      # Só valem com a saída ligada: -e K6_OUT=experimental-prometheus-rw, com o
+      # perfil observabilidade no ar.
+      K6_PROMETHEUS_RW_SERVER_URL: http://prometheus:9090/api/v1/write
+      K6_PROMETHEUS_RW_TREND_STATS: p(95),p(99),min,max
+      # No fim da carga, marca as séries do k6 como encerradas. Sem isto, elas
+      # parecem ativas por mais 5 minutos.
+      # https://grafana.com/docs/k6/latest/results-output/real-time/prometheus-remote-write/
+      K6_PROMETHEUS_RW_STALE_MARKERS: "true"
+    user: "65534:65534"
+    read_only: true
+    volumes:
+      - ../carga:/scripts:ro

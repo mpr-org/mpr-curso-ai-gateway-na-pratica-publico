@@ -1,0 +1,50 @@
+apiVersion: 1
+# Vigia do monitoramento: sem coleta, o alerta de orçamento fica verde por falta
+# de dados (noDataState: OK). Esta regra cobre o alvo fora e a série ausente.
+groups:
+  - orgId: 1
+    name: coleta
+    folder: AI Gateway
+    interval: 10s
+    rules:
+      - uid: coleta-do-gateway-caida
+        title: Coleta do gateway caída
+        condition: C
+        # Uma falha de coleta isolada não dispara.
+        for: 1m
+        # A consulta sempre devolve um número: sem dados ou com erro, algo está
+        # errado no próprio monitoramento.
+        noDataState: Alerting
+        execErrState: Alerting
+        labels:
+          severity: critical
+        annotations:
+          summary: "O Prometheus não está coletando as métricas do gateway."
+          description: "Há mais de 1 minuto o alvo litellm está fora ou sumiu. Os painéis e o alerta de orçamento não são confiáveis enquanto isso. Confira Status > Targets no Prometheus (http://127.0.0.1:9090/targets), o estado e o log dos serviços litellm e prometheus e a chave de leitura (serviço chave-observabilidade)."
+          __dashboardUid__: acme-operacao
+          __panelId__: "34"
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: min(up{job="litellm"}) or vector(0)
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              datasource: { type: __expr__, uid: __expr__ }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              datasource: { type: __expr__, uid: __expr__ }
+              conditions:
+                - evaluator: { type: lt, params: [1] }

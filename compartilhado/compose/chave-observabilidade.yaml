@@ -1,0 +1,28 @@
+# Bloco compartilhado: cria a chave virtual de leitura usada pelo Prometheus e
+# pelo Grafana. Roda uma vez a cada `up` e termina. Só pode ler /metrics e
+# /model/info; nunca é a master key.
+# Tem caminho relativo: entra numa entrada própria do `include`, sem
+# `project_directory`, com `env_file`.
+services:
+  chave-observabilidade:
+    profiles: [observabilidade]
+    image: python:3.13.18-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
+    command: ["python", "-u", "/app/criar_chave.py"]
+    # root só para gravar no volume novo; sem nenhuma capacidade extra.
+    user: "0:0"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?preencha .env}
+      LITELLM_URL: http://litellm:4000
+      ARQUIVO_CHAVE: /chave/litellm
+    volumes:
+      - ../observabilidade/criar_chave.py:/app/criar_chave.py:ro
+      - chave-observabilidade:/chave
+    depends_on:
+      litellm:
+        condition: service_healthy
+
+volumes:
+  chave-observabilidade:

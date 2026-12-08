@@ -1,0 +1,11 @@
+# Estado no fim da aula 5.3: o gateway com o guardrail "Aurora".
+name: acme-ai-gateway
+include:
+  - path:
+      - ../../compartilhado/compose/postgres.yaml
+      - ../../compartilhado/compose/litellm.yaml
+      - override.yaml
+    project_directory: .
+    env_file: ../../.env
+  - path: ../../compartilhado/compose/simulado.yaml
+    env_file: ../../.env

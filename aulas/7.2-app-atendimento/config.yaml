@@ -1,0 +1,15 @@
+# Os dois nomes de modelo da Acme, atendidos pelo provedor simulado.
+# O preço é inventado, só para o gasto aparecer na Admin UI.
+model_list:
+  - model_name: atendimento-rapido
+    litellm_params:
+      model: openai/simulado
+      api_base: http://simulado:8000/v1
+      api_key: sem-chave
+    model_info: { input_cost_per_token: 0.00001, output_cost_per_token: 0.00003 }
+  - model_name: pesquisa-forte
+    litellm_params:
+      model: openai/simulado
+      api_base: http://simulado:8000/v1
+      api_key: sem-chave
+    model_info: { input_cost_per_token: 0.00002, output_cost_per_token: 0.00006 }

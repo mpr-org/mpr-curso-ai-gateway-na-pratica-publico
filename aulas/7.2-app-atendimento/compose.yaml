@@ -1,0 +1,15 @@
+# Estado no fim da aula 7.2: o assistente de suporte do time Atendimento.
+name: acme-ai-gateway
+include:
+  - path:
+      - ../../compartilhado/compose/postgres.yaml
+      - ../../compartilhado/compose/litellm.yaml
+      - override.yaml
+    project_directory: .
+    env_file: ../../.env
+  - path: ../../compartilhado/compose/simulado.yaml
+    env_file: ../../.env
+  - path:
+      - ../../compartilhado/compose/times-acme.yaml
+      - ../../compartilhado/compose/app-atendimento.yaml
+    env_file: ../../.env

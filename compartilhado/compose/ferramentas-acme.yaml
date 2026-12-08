@@ -1,0 +1,21 @@
+# Bloco compartilhado: o servidor MCP com as ferramentas fictícias da Acme.
+# Entra na aula 7.3. Fica só na rede interna `ferramentas`, sem porta publicada:
+# só o gateway, ligado a ela no override.yaml da aula, chega em
+# http://ferramentas:8000/mcp. Contexto de build em ../acme/ferramentas.
+services:
+  ferramentas:
+    build: ../acme/ferramentas
+    networks: [ferramentas]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 3).close()"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+networks:
+  # internal: sem saída para fora e sem nenhum outro serviço do laboratório.
+  ferramentas:
+    internal: true

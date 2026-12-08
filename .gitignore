@@ -1,0 +1,11 @@
+# Segredos
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.rsa
+
+# Local
+.DS_Store
+.claude/settings.local.json

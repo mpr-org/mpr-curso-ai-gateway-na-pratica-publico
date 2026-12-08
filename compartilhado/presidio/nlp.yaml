@@ -1,0 +1,22 @@
+# Motor de NLP do analisador: português, modelo médio do spaCy (instalado no Dockerfile).
+nlp_engine_name: spacy
+models:
+  - lang_code: pt
+    model_name: pt_core_news_md
+
+ner_model_configuration:
+  # O modelo em português marca pessoa como PER e lugar como LOC.
+  model_to_presidio_entity_mapping:
+    PER: PERSON
+    PERSON: PERSON
+    LOC: LOCATION
+    LOCATION: LOCATION
+    ORG: ORGANIZATION
+    ORGANIZATION: ORGANIZATION
+
+  low_confidence_score_multiplier: 0.4
+  low_score_entity_names: []
+  labels_to_ignore:
+    - ORG
+    - ORGANIZATION # muitos falsos positivos
+    - MISC

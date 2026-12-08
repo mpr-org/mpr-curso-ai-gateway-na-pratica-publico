@@ -1,0 +1,47 @@
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: orcamento
+    folder: AI Gateway
+    interval: 10s
+    rules:
+      - uid: orcamento-do-time-acima-de-80
+        title: Orçamento do time acima de 80%
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: warning
+        annotations:
+          summary: "O time {{ $$labels.team_alias }} passou de 80% do orçamento."
+          description: "O time {{ $$labels.team_alias }} consumiu {{ humanizePercentage $$values.B.Value }} do orçamento máximo. Veja no painel de custo qual grupo concentra o gasto e decida: reduzir o uso ou rever o max_budget do time."
+          __dashboardUid__: acme-custo
+          __panelId__: "7"
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                1 - (min by (team, team_alias) (litellm_remaining_team_budget_metric)
+                / max by (team, team_alias) (litellm_team_max_budget_metric))
+          - refId: B
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              datasource: { type: __expr__, uid: __expr__ }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              datasource: { type: __expr__, uid: __expr__ }
+              conditions:
+                - evaluator: { type: gt, params: [0.8] }

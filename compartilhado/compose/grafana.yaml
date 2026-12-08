@@ -1,0 +1,77 @@
+# Bloco compartilhado: Grafana (aula 3.2 em diante) em http://127.0.0.1:3000,
+# usuário admin, senha GRAFANA_ADMIN_PASSWORD do .env. Datasources,
+# painéis e alerta vêm dos arquivos de ../grafana. Precisa do
+# chave-observabilidade.yaml. Tem caminho relativo: entra numa entrada própria
+# do `include`, sem `project_directory`, com `env_file`.
+# O primeiro `up` baixa da internet o plugin Infinity (versão e SHA-256 fixos)
+# e o painel do k6.
+services:
+  grafana:
+    profiles: [observabilidade]
+    image: grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # Sem read_only: o Grafana grava o banco e o plugin baixado na partida.
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?rode compartilhado/ambiente/preparar.sh}
+      # O plugin Infinity vem do serviço plugin-infinity, conferido por SHA-256.
+      # O Grafana não baixa nem atualiza plugin nenhum.
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_PATHS_PLUGINS: /var/lib/grafana-plugins
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+    volumes:
+      - ../grafana/provisioning:/etc/grafana/provisioning:ro
+      - ../grafana/paineis:/etc/grafana/paineis:ro
+      - painel-k6:/var/lib/grafana-baixados:ro
+      # Caminho que não existe na imagem: num caminho existente, o volume novo
+      # herdaria o dono da pasta e o plugin-infinity não conseguiria gravar.
+      - plugin-infinity:/var/lib/grafana-plugins:ro
+      - chave-observabilidade:/chave:ro
+    depends_on:
+      chave-observabilidade:
+        condition: service_completed_successfully
+      painel-k6:
+        condition: service_completed_successfully
+      plugin-infinity:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+  # Baixa o painel oficial do k6 (grafana.com, ID 19665), de licença AGPL-3.0:
+  # por isso ele não é copiado para este repositório.
+  painel-k6:
+    profiles: [observabilidade]
+    image: python:3.13.18-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
+    command: ["python", "-u", "/app/baixar_painel_k6.py"]
+    user: "0:0"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    volumes:
+      - ../observabilidade/baixar_painel_k6.py:/app/baixar_painel_k6.py:ro
+      - painel-k6:/saida
+
+  # Baixa o plugin Infinity numa versão fixa e confere o SHA-256 guardado no
+  # repositório antes de o Grafana carregar.
+  plugin-infinity:
+    profiles: [observabilidade]
+    image: python:3.13.18-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
+    command: ["python", "-u", "/app/baixar_plugin.py"]
+    user: "0:0"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    volumes:
+      - ../observabilidade/baixar_plugin.py:/app/baixar_plugin.py:ro
+      - plugin-infinity:/saida
+
+volumes:
+  painel-k6:
+  plugin-infinity:

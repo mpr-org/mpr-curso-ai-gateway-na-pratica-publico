@@ -1,0 +1,33 @@
+# OpenTelemetry Collector (distribuição core): recebe os traces do gateway e
+# entrega ao Jaeger.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  # Recusa dados quando a memória aperta, em vez de deixar o processo crescer.
+  # Vem sempre primeiro no pipeline. O GOMEMLIMIT do otel.yaml acompanha o
+  # limit_mib (80%). Valores de laboratório, não medidos sob carga.
+  # https://github.com/open-telemetry/opentelemetry-collector/blob/v0.166.0/processor/memorylimiterprocessor/README.md
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 256
+    spike_limit_mib: 64
+  # O batch tem um substituto em beta (queue_batch): reavaliar ao trocar de versão.
+  # https://github.com/open-telemetry/opentelemetry-collector/blob/v0.166.0/docs/rfcs/batching-migration.md
+  batch:
+
+exporters:
+  otlp_grpc/jaeger:
+    endpoint: jaeger:4317
+    tls:
+      insecure: true # só dentro da rede do compose
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlp_grpc/jaeger]
