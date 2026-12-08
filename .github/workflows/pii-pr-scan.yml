@@ -1,0 +1,159 @@
+name: pii-pr-scan
+
+# GERADO por bin/sync-workflow a partir de templates/pii-pr-scan.yml.tpl,
+# config/pii.gitleaks.toml e scripts/pr-scan.sh. NÃO edite à mão: o CI do guard falha se divergir.
+# Roda como "required workflow" do ruleset de org (repos privados não leem o repo guard,
+# por isso o TOML e o script ficam embutidos aqui).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions: {}
+
+jobs:
+  pii-pr-scan:
+    name: pii-pr-scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Instalar gitleaks (checksum verificado)
+        env:
+          GITLEAKS_VERSION: 8.30.1
+        run: |
+          cd "$RUNNER_TEMP"
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfLO "${base}/${tarball}"
+          curl -sSfLO "${base}/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " ${tarball}\$" "gitleaks_${GITLEAKS_VERSION}_checksums.txt" | sha256sum -c -
+          tar -xzf "$tarball" gitleaks
+          sudo install gitleaks /usr/local/bin/gitleaks
+
+      - name: Gravar config e script embutidos
+        run: |
+          cat > "$RUNNER_TEMP/pii.gitleaks.toml" <<'PII_TOML_EOF'
+          title = "mpr-org PII guard"
+          # Fonte única das regras de PII (LGPD). tags: "block" bloqueia, "warn" só avisa.
+          # Sem [extend]: os rulesets padrão de secrets do gitleaks NÃO se aplicam (TruffleHog cuida deles).
+
+          [[rules]]
+          id = "pii-email"
+          description = "Endereço de e-mail"
+          regex = '''[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}'''
+          tags = ["pii", "block"]
+
+          [[rules]]
+          id = "pii-telefone-br"
+          description = "Telefone brasileiro (com DDD, máscara ou +55)"
+          regex = '''(?:\+55[\s.-]?)?(?:\(\d{2}\)\s?|\b\d{2}[\s.-])9?\d{4}[\s.-]?\d{4}\b'''
+          tags = ["pii", "block"]
+
+          [[rules]]
+          id = "pii-cpf"
+          description = "CPF com máscara"
+          regex = '''\b\d{3}\.\d{3}\.\d{3}-\d{2}\b'''
+          tags = ["pii", "block"]
+
+          [[rules]]
+          id = "pii-cnpj"
+          description = "CNPJ com máscara"
+          regex = '''\b\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}\b'''
+          tags = ["pii", "block"]
+
+          [[rules]]
+          id = "pii-rg"
+          description = "RG com máscara (ruidoso, só avisa)"
+          regex = '''\b\d{1,2}\.\d{3}\.\d{3}-[\dXx]\b'''
+          tags = ["pii", "warn"]
+
+          [[rules]]
+          id = "pii-endereco"
+          description = "Endereço logradouro + número (ruidoso, só avisa)"
+          regex = '''(?i)\b(?:rua|avenida|av\.|travessa|alameda|rodovia)\s+[^,\n]{3,60},\s*\d{1,5}\b'''
+          tags = ["pii", "warn"]
+
+          # Allowlist central (alterar via PR). Casa contra o trecho encontrado.
+          [[allowlists]]
+          description = "noreply de ferramentas e domínios reservados RFC 2606"
+          regexTarget = "match"
+          regexes = [
+            '''(?i)^noreply@anthropic\.com$''',
+            '''(?i)^noreply@github\.com$''',
+            '''(?i)@users\.noreply\.github\.com$''',
+            '''^git@github\.com$''',
+            '''(?i)\[bot\]@''',
+            '''(?i)@\d+x\.(?:png|jpe?g|gif|svg|webp|avif)$''',
+            '''(?i)@(?:[A-Za-z0-9\-]+\.)*example\.(?:com|org|net)$''',
+            '''(?i)@(?:[A-Za-z0-9\-]+\.)*[A-Za-z0-9\-]+\.(?:test|invalid|local|example)$''',
+          ]
+
+          # CPFs mock convencionais (dígitos repetidos e a sequência crescente). Lista fechada e ancorada.
+          [[allowlists]]
+          description = "CPFs mock convencionais"
+          regexTarget = "match"
+          regexes = [
+            '''^(?:000\.000\.000-00|111\.111\.111-11|222\.222\.222-22|333\.333\.333-33|444\.444\.444-44)$''',
+            '''^(?:555\.555\.555-55|666\.666\.666-66|777\.777\.777-77|888\.888\.888-88|999\.999\.999-99)$''',
+            '''^123\.456\.789-09$''',
+          ]
+
+          # Fixtures e testes sintéticos do próprio repo guard (caminhos restritos).
+          # Risco aceito: um repo qualquer poderia esconder PII sob estes caminhos exatos.
+          [[allowlists]]
+          description = "fixtures e testes sintéticos do guard"
+          paths = [
+            '''^tests/fixtures/''',
+            '''^tests/adapters/''',
+            '''^tests/git-hooks\.sh$''',
+            '''^tests/run\.sh$''',
+            '''^tests/pr-scan\.sh$''',
+            '''^tests/test_sweep\.py$''',
+          ]
+          PII_TOML_EOF
+          cat > "$RUNNER_TEMP/pr-scan.sh" <<'PII_SCRIPT_EOF'
+          #!/usr/bin/env bash
+          # Camada 3: varre título, body, mensagens de commit e diff de um PR.
+          # Entrada (env): PII_CONFIG, PR_TITLE, PR_BODY, BASE_SHA, HEAD_SHA. Roda dentro do checkout do PR.
+          # Saída: só regra e local, nunca o texto encontrado. Exit 1 se houver achado "block".
+          set -uo pipefail
+          cfg="${PII_CONFIG:?PII_CONFIG ausente}"
+          work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
+          common=(--config "$cfg" --exit-code 0 --no-banner --log-level error --report-format json)
+
+          printf '%s\n%s\n' "${PR_TITLE:-}" "${PR_BODY:-}" \
+            | gitleaks stdin "${common[@]}" --report-path "$work/meta.json" >/dev/null 2>&1
+          git log --format=%B "${BASE_SHA}..${HEAD_SHA}" \
+            | gitleaks stdin "${common[@]}" --report-path "$work/commits.json" >/dev/null 2>&1
+          gitleaks git "${common[@]}" --report-path "$work/diff.json" \
+            --log-opts="${BASE_SHA}..${HEAD_SHA}" . >/dev/null 2>&1
+
+          for f in meta commits diff; do [ -s "$work/$f.json" ] || echo '[]' > "$work/$f.json"; done
+          label() { case "$1" in meta) echo "título/body";; commits) echo "mensagem de commit";; diff) echo "diff";; esac; }
+
+          status=0
+          for f in meta commits diff; do
+            jq -r --arg w "$(label "$f")" '.[] | "\(.RuleID)\t\($w)\t\(.File // "-"):\(.StartLine)\t\(.Tags | index("block") != null)"' "$work/$f.json" \
+            | while IFS=$'\t' read -r rule where loc blk; do
+                if [ "$blk" = true ]; then echo "::error title=PII detectada::$rule em $where ($loc)"; else echo "::warning title=Possível PII::$rule em $where ($loc)"; fi
+              done
+            if jq -e 'any(.[]; .Tags | index("block"))' "$work/$f.json" >/dev/null; then status=1; fi
+          done
+          [ "$status" = 1 ] && echo "pii-guard: PR bloqueado. Remova o dado, use dado sintético, ou gitleaks:allow na linha (falso positivo)." >&2
+          exit $status
+          PII_SCRIPT_EOF
+
+      - name: Varredura de PII (título, body, commits e diff)
+        env:
+          PII_CONFIG: ${{ runner.temp }}/pii.gitleaks.toml
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash "$RUNNER_TEMP/pr-scan.sh"
