@@ -1,0 +1,1 @@
+Arquivo temporário para validar o ruleset da branch main. Não mesclar.
