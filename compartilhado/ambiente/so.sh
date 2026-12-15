@@ -2,6 +2,8 @@
 # Carregado por preparar.sh e verificar-ambiente.sh; não rode direto.
 # Precisa funcionar no bash 3.2 do macOS.
 
+# Com CDPATH exportada, o cd escreve o caminho na tela e estraga o DIR_LOCAL.
+unset CDPATH
 DIR_LOCAL="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ARQUIVO_ENV="$DIR_LOCAL/.env"
 ARQUIVO_EXEMPLO="$DIR_LOCAL/.env.example"
@@ -82,7 +84,8 @@ exigir_sistema() {
       falha "sistema não suportado: $SISTEMA_NOME"
       dica "Suportados: macOS, Ubuntu, Debian, RHEL, Fedora e CentOS."
       if [ "$SISTEMA" = windows ]; then
-        dica "No Windows, use o terminal de uma distribuição Ubuntu no WSL2 (melhor esforço)."
+        dica "No Windows, use o terminal de uma distribuição Ubuntu no WSL2"
+        dica "(melhor esforço)."
       fi
       exit 2
       ;;

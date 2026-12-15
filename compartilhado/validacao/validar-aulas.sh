@@ -3,6 +3,8 @@
 # Uso: validar-aulas.sh [aulas/X.Y-nome ...]   (sem argumento: todas)
 # Não toca no .env nem no banco do laboratório.
 set -euo pipefail
+# Com CDPATH exportada, o cd escreve o caminho na tela e estraga a raiz.
+unset CDPATH
 
 # gitleaks, fixado por digest.
 GITLEAKS_IMAGE="ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f"
@@ -52,9 +54,13 @@ else
 fi
 
 # 2. Segredos no histórico do Git (o contêiner só enxerga o .git).
+# label=disable: com SELinux, sem isso o contêiner não lê o .git, e o rótulo z
+# mudaria o repositório do usuário. Zero commits lidos também é falha.
 gitdir="$(cd "$raiz" && cd "$(git rev-parse --git-common-dir)" && pwd)"
-if docker run --rm --network none -v "$gitdir:/repo/.git:ro" "$GITLEAKS_IMAGE" \
-  git --redact --no-banner --no-color /repo >"$tmp/gitleaks.log" 2>&1; then
+if docker run --rm --network none --security-opt label=disable \
+  -v "$gitdir:/repo/.git:ro" "$GITLEAKS_IMAGE" \
+  git --redact --no-banner --no-color /repo >"$tmp/gitleaks.log" 2>&1 &&
+  ! grep -qE '(^| )0 commits scanned' "$tmp/gitleaks.log"; then
   resultado ok "sem segredos no histórico"
 else
   resultado FALHA "gitleaks"

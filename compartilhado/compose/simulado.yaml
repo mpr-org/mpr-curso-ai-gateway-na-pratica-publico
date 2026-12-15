@@ -8,7 +8,7 @@ services:
     user: "65534:65534"
     read_only: true
     volumes:
-      - ../simulado/servidor.py:/app/servidor.py:ro
+      - ../simulado/servidor.py:/app/servidor.py:ro,z
     environment:
       SIMULADO_NOME: simulado
       SIMULADO_LATENCIA_MS: ${SIMULADO_LATENCIA_MS:-200}

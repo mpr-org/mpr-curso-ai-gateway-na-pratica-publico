@@ -102,7 +102,7 @@ services:
   litellm:
     command: ["--config", "/app/config.yaml", "--port", "4000"]
     volumes:
-      - ./config.yaml:/app/config.yaml:ro
+      - ./config.yaml:/app/config.yaml:ro,z
     ports: !override
       - "127.0.0.1::4000"
     depends_on:

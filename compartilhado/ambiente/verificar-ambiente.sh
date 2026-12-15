@@ -12,6 +12,8 @@ export LC_ALL=C
 . "$(dirname "$0")/so.sh"
 
 COMPOSE_MINIMO=2.27.0
+# Antes da 28, porta publicada em 127.0.0.1 pode ser acessada pela rede local.
+ENGINE_MINIMO=28
 PORTA=4000
 # Mínimos da máquina (ver README; medidas na observabilidade).
 CPUS_MINIMO=4
@@ -24,13 +26,15 @@ DOCKER_OK=0
 
 dica_wsl() {
   [ "$WSL" = 1 ] || return 0
-  dica "No WSL2: no Docker Desktop, ative a distribuição em Settings > Resources > WSL Integration."
+  dica "No WSL2: no Docker Desktop, ative a distribuição em"
+  dica "Settings > Resources > WSL Integration."
   dica "https://docs.docker.com/desktop/features/wsl/"
 }
 
 dica_instalar_docker() {
   if [ "$SISTEMA" = macos ]; then
-    dica "Instale o Docker Desktop: https://docs.docker.com/desktop/setup/install/mac-install/"
+    dica "Instale o Docker Desktop:"
+    dica "https://docs.docker.com/desktop/setup/install/mac-install/"
   elif [ "$WSL" = 1 ]; then
     dica_wsl
   else
@@ -45,7 +49,8 @@ dica_daemon() { # mensagem de erro do docker info
   fi
   case "$1" in
     *"permission denied while trying to connect"*)
-      dica "Sem permissão no socket do Docker. Entre no grupo docker, saia da sessão e entre de novo:"
+      dica "Sem permissão no socket do Docker. Entre no grupo docker,"
+      dica "saia da sessão e entre de novo:"
       dica "  sudo usermod -aG docker \$USER"
       dica "Atenção: quem está no grupo docker tem, na prática, acesso de root."
       dica "https://docs.docker.com/engine/install/linux-postinstall/"
@@ -62,12 +67,14 @@ dica_compose() {
     macos) dica "Atualize o Docker Desktop, que já traz o Compose." ;;
     debian)
       dica "sudo apt-get update && sudo apt-get install docker-compose-plugin"
-      dica "Se você usa o pacote docker.io da distribuição, o plugin é o docker-compose-v2."
+      dica "Se você usa o pacote docker.io da distribuição,"
+      dica "o plugin é o docker-compose-v2."
       ;;
     rhel) dica "sudo dnf install docker-compose-plugin" ;;
   esac
   if [ "$SISTEMA" != macos ]; then
-    dica "O pacote vem do repositório do Docker: https://docs.docker.com/compose/install/linux/"
+    dica "O pacote vem do repositório do Docker:"
+    dica "https://docs.docker.com/compose/install/linux/"
     dica_wsl
   fi
 }
@@ -94,7 +101,8 @@ conferir_ferramentas() {
   fi
   if docker --version 2>&1 | grep -qi podman; then
     falha "o comando docker é o Podman, que o curso não suporta"
-    dica "Remova o podman-docker e instale o Docker Engine: https://docs.docker.com/engine/install/"
+    dica "Remova o podman-docker e instale o Docker Engine:"
+    dica "https://docs.docker.com/engine/install/"
     return
   fi
   ok "docker (linha de comando)"
@@ -103,7 +111,24 @@ conferir_ferramentas() {
     printf '%s' "$erro" | grep -qE '^[0-9]+\.'; then
     DOCKER_OK=1
     # O 2>&1 pode trazer avisos da CLI antes da versão.
-    ok "Docker em execução (versão $(printf '%s\n' "$erro" | grep -E -m1 '^[0-9]+\.'))"
+    versao="$(printf '%s\n' "$erro" | grep -E -m1 '^[0-9]+\.')"
+    ok "Docker em execução (versão $versao)"
+    if [ "${versao%%.*}" -lt "$ENGINE_MINIMO" ]; then
+      aviso "Docker Engine $versao: use $ENGINE_MINIMO.0.0 ou mais novo"
+      dica "Em versões antigas, outras máquinas da mesma rede local (L2) podem"
+      dica "acessar portas publicadas só em 127.0.0.1, como as do laboratório."
+      dica "https://docs.docker.com/engine/network/port-publishing/"
+      dica "Para atualizar: https://docs.docker.com/engine/install/"
+    fi
+    # CVE-2025-54388: nessas versões, um reload do firewalld desfaz o bloqueio.
+    case "$versao" in
+      28.2.* | 28.3.[012] | 28.3.[012][!0-9]*)
+        aviso "Docker Engine $versao: use 28.3.3 ou mais novo"
+        dica "Depois de um reload do firewalld, a rede local pode acessar portas"
+        dica "publicadas só em 127.0.0.1, como as do laboratório."
+        dica "https://github.com/moby/moby/security/advisories/GHSA-x4rx-4gw3-53p4"
+        ;;
+    esac
   else
     falha "não foi possível falar com o Docker"
     dica_daemon "$erro"
@@ -123,28 +148,22 @@ conferir_ferramentas() {
     falha "plugin 'docker compose' não encontrado"
     dica_compose
   fi
-
-  # Com SELinux ligado no Docker, o arquivo montado no simulado pode ser negado.
-  if [ "$DOCKER_OK" = 1 ] && [ "$SISTEMA" = rhel ] &&
-    docker info --format '{{json .SecurityOptions}}' 2>/dev/null | grep -q selinux; then
-    aviso "SELinux ativo no Docker: o contêiner do provedor simulado pode não conseguir ler o arquivo montado"
-    dica "Se ele não subir, veja: docker compose logs simulado"
-    dica "https://docs.docker.com/engine/storage/bind-mounts/#configure-the-selinux-label"
-  fi
 }
 
 dica_recursos() {
   if [ "$SISTEMA" = macos ] || [ "$WSL" = 1 ]; then
     if [ "$WSL" = 1 ]; then
-      dica "No WSL2, a memória e os núcleos são definidos no Windows (arquivo .wslconfig)."
+      dica "No WSL2, a memória e os núcleos são definidos no Windows,"
+      dica "no arquivo .wslconfig."
     else
-      dica "Ajuste em Docker Desktop > Settings > Resources (ou VM resources) > Advanced."
+      dica "Ajuste no Docker Desktop, em:"
+      dica "Settings > Resources (ou VM resources) > Advanced."
     fi
   fi
 }
 
 conferir_maquina() {
-  local dados cpus memoria gib raiz alvo livre
+  local dados cpus memoria gib raiz alvo livre imagens="" outro
   if [ "$DOCKER_OK" = 1 ]; then
     dados="$(docker info --format '{{.NCPU}} {{.MemTotal}}' 2>/dev/null)"
     cpus="${dados%% *}"
@@ -179,8 +198,18 @@ conferir_maquina() {
     alvo="$DIR_LOCAL"
     if [ "$DOCKER_OK" = 1 ]; then
       raiz="$(docker info --format '{{.DockerRootDir}}' 2>/dev/null)"
-      if [ -n "$raiz" ] && [ -r "$raiz" ] && [ -x "$raiz" ]; then
+      # O df não precisa ler a pasta. O -d só confirma que ela existe nesta
+      # máquina: no Docker Desktop, ela fica dentro da VM.
+      if [ -n "$raiz" ] && [ -d "$raiz" ]; then
         alvo="$raiz"
+      fi
+      # Com o image store do containerd (padrão nas instalações novas do
+      # Engine 29), as imagens ficam fora do DockerRootDir. Só o caminho
+      # padrão é medido: um "root" trocado no containerd não é detectado.
+      # AMBIENTE_CONTAINERD só existe para os testes.
+      if docker info --format '{{.DriverStatus}}' 2>/dev/null |
+        grep -q io.containerd.snapshotter; then
+        imagens="${AMBIENTE_CONTAINERD:-/var/lib/containerd}"
       fi
     fi
   fi
@@ -188,6 +217,14 @@ conferir_maquina() {
   case "$livre" in
     '' | *[!0-9]*) aviso "não foi possível ler o espaço livre em disco" ;;
     *)
+      # Vale o menor espaço entre volumes e imagens.
+      if [ -n "${imagens:-}" ] && [ -d "$imagens" ]; then
+        outro="$(df -Pk "$imagens" 2>/dev/null | awk 'NR == 2 { print $4 }')"
+        case "$outro" in
+          '' | *[!0-9]*) ;;
+          *) [ "$outro" -ge "$livre" ] || livre="$outro" ;;
+        esac
+      fi
       if [ "$livre" -ge "$DISCO_MINIMO_KB" ]; then
         ok "disco livre: $((livre * 1024 / 1000000000)) GB"
       else
@@ -196,7 +233,8 @@ conferir_maquina() {
       ;;
   esac
   if [ "$SISTEMA" = macos ]; then
-    dica "O Docker Desktop tem um limite de disco próprio, não medido aqui: veja com docker system df"
+    dica "O Docker Desktop tem um limite de disco próprio, não medido aqui."
+    dica "Veja o uso com: docker system df"
   fi
 }
 
@@ -270,7 +308,9 @@ conferir_obrigatoria() { # nome
         case "$valor" in
           *[!A-Za-z0-9._~-]*)
             falha "$1 tem caracteres que quebram a URL do banco"
-            dica "Gere com 'openssl rand -hex 24'. Se o banco já existe, apague-o: docker compose down -v"
+            dica "Gere com: openssl rand -hex 24"
+            dica "Se o banco já existe, apague-o na pasta da aula (APAGA OS DADOS):"
+            dica "  docker compose down -v"
             ;;
           *) ok "$1 preenchida" ;;
         esac
@@ -300,7 +340,8 @@ conferir_env() {
       ok ".env fora do Git"
     else
       falha ".env não está ignorado pelo Git"
-      dica "Confira o .gitignore. Se o arquivo já foi adicionado: git rm --cached .env"
+      dica "Confira o .gitignore. Se o arquivo já foi adicionado, rode:"
+      dica "  git rm --cached .env"
     fi
   fi
 
@@ -319,7 +360,8 @@ conferir_env() {
   repetidas="$(sed -nE 's/^[[:space:]]*(export[[:space:]]+)?([A-Za-z_][A-Za-z0-9_]*)[[:space:]]*=.*/\2/p' "$ARQUIVO_ENV" |
     sort | uniq -d | tr '\n' ' ')"
   if [ -n "$repetidas" ]; then
-    aviso "variável repetida no .env (vale a última): $repetidas"
+    aviso "variável repetida no .env (vale a última):"
+    for nome in $repetidas; do dica "$nome"; done
   fi
 
   for nome in LITELLM_MASTER_KEY LITELLM_SALT_KEY POSTGRES_PASSWORD; do
@@ -346,8 +388,9 @@ conferir_shell() {
   if [ -z "$definidas" ]; then
     ok "nenhuma variável do shell passa por cima do .env"
   else
-    aviso "variáveis do seu shell passam por cima do .env:$definidas"
-    dica "Neste terminal: unset$definidas"
+    aviso "variáveis do seu shell passam por cima do .env"
+    dica "Neste terminal, rode:"
+    for nome in $definidas; do dica "unset $nome"; done
   fi
 }
 

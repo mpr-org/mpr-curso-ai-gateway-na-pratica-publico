@@ -16,7 +16,7 @@ services:
       LITELLM_URL: http://litellm:4000
       TIMES: atendimento
     volumes:
-      - ../acme/criar_times.py:/app/criar_times.py:ro
+      - ../acme/criar_times.py:/app/criar_times.py:ro,z
       - chave-atendimento:/chaves/atendimento
     depends_on:
       litellm:

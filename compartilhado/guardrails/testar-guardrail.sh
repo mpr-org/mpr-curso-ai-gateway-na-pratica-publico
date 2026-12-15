@@ -155,10 +155,10 @@ services:
   litellm:
     command: ["--config", "/app/config.yaml", "--port", "4000"]
     volumes:
-      - ./config.yaml:/app/config.yaml:ro
-      - ./aurora.py:/app/aurora.py:ro
-      - ./generico.py:/app/generico.py:ro
-      - ./aurora_sem_buffer.py:/app/aurora_sem_buffer.py:ro
+      - ./config.yaml:/app/config.yaml:ro,z
+      - ./aurora.py:/app/aurora.py:ro,z
+      - ./generico.py:/app/generico.py:ro,z
+      - ./aurora_sem_buffer.py:/app/aurora_sem_buffer.py:ro,z
     ports: !override
       - "127.0.0.1::4000"
     depends_on:
@@ -173,7 +173,7 @@ services:
     user: "65534:65534"
     read_only: true
     volumes:
-      - $AQUI/../simulado/servidor.py:/app/servidor.py:ro
+      - $AQUI/../simulado/servidor.py:/app/servidor.py:ro,z
     environment:
       SIMULADO_NOME: Aurora
       SIMULADO_LATENCIA_MS: "0"

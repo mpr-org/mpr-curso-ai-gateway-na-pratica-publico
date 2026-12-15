@@ -21,8 +21,8 @@ Coloque `aurora.py` ao lado do `config.yaml` do gateway (o LiteLLM carrega `arqu
 ```yaml
 # compose: volumes do serviço litellm
 volumes:
-  - ./config.yaml:/app/config.yaml:ro
-  - ../../compartilhado/guardrails/aurora.py:/app/aurora.py:ro
+  - ./config.yaml:/app/config.yaml:ro,z
+  - ../../compartilhado/guardrails/aurora.py:/app/aurora.py:ro,z
 ```
 
 ```yaml
@@ -128,7 +128,7 @@ O `llm_as_a_judge` do LiteLLM também detecta intenção, não só palavra. Cust
 O guardrail não faz chamada de API: o custo em dinheiro é zero e o custo real é CPU. O juiz LLM, ao contrário, dobra as chamadas ao modelo. Para medir:
 
 ```bash
-docker run --rm --entrypoint python -v "$PWD/compartilhado/guardrails":/t:ro IMAGEM -I -B /t/medir_custo.py
+docker run --rm --entrypoint python -v "$PWD/compartilhado/guardrails":/t:ro,z IMAGEM -I -B /t/medir_custo.py
 ```
 
 Medido (macOS, Docker Desktop, melhor de 5 rodadas; compare entre si, não com outra máquina):
@@ -149,7 +149,7 @@ De ponta a ponta (seção 10 do `testar-guardrail.sh`: 40 chamadas sequenciais, 
 
 ```bash
 # unidade (a imagem do LiteLLM por digest já é o ambiente; não entra na matriz de SOs)
-docker run --rm --entrypoint python -v "$PWD/compartilhado/guardrails":/t:ro \
+docker run --rm --entrypoint python -v "$PWD/compartilhado/guardrails":/t:ro,z \
   ghcr.io/berriai/litellm:1.108.21@sha256:3feea1510aece7a1a867268a802559a800d3eaad56bd658fd4f917c15cac70e1 \
   -I -B /t/testar_aurora.py
 

@@ -1,6 +1,6 @@
 """Mede o custo de CPU do guardrail Aurora por texto. Roda dentro da imagem do LiteLLM:
 
-    docker run --rm --entrypoint python -v "$PWD":/t:ro IMAGEM -I -B /t/medir_custo.py
+    docker run --rm --entrypoint python -v "$PWD/compartilhado/guardrails":/t:ro,z IMAGEM -I -B /t/medir_custo.py
 
 Não faz chamada de rede e não custa nada em API. Imprime tempo por chamada de decidir().
 Os números dependem da máquina: compare entre si, não com outra máquina.

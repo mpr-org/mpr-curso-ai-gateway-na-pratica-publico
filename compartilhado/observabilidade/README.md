@@ -69,7 +69,7 @@ Nenhuma pasta de aula inclui estes blocos ainda. Por enquanto, quem os exercita 
 
 ## Antes de subir: versão do Docker
 
-Use o **Docker Engine 28.0.0 ou mais novo** (`docker version`, no campo `Server`). As portas são publicadas em `127.0.0.1`, mas a [documentação do Docker](https://docs.docker.com/engine/network/port-publishing/) avisa que, em versões anteriores à 28.0.0, máquinas no mesmo segmento de rede (L2), como as ligadas ao mesmo switch, conseguem acessar portas publicadas em localhost. O Prometheus, que aceita gravação de métricas, e o Jaeger não pedem senha. Numa versão antiga, não suba o laboratório em rede compartilhada.
+Use o **Docker Engine 28.0.0 ou mais novo** (`docker version`, no campo `Server`). As portas são publicadas em `127.0.0.1`, mas a [documentação do Docker](https://docs.docker.com/engine/network/port-publishing/) avisa que, em versões anteriores à 28.0.0, máquinas no mesmo segmento de rede (L2), como as ligadas ao mesmo switch, conseguem acessar portas publicadas em localhost. O Prometheus, que aceita gravação de métricas, e o Jaeger não pedem senha. Entre a 28.2.0 e a 28.3.2, um reload do `firewalld` (padrão no Fedora, RHEL e CentOS) também deixa essas portas acessíveis pela rede: use a 28.3.3 ou mais nova ([CVE-2025-54388](https://github.com/moby/moby/security/advisories/GHSA-x4rx-4gw3-53p4)). Numa versão afetada, não suba o laboratório em rede compartilhada.
 
 ## Como subir
 
@@ -153,7 +153,7 @@ services:
       OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT: NO_CONTENT
       LITELLM_LOCAL_MODEL_COST_MAP: "True"
     volumes:
-      - ./config.yaml:/app/config.yaml:ro
+      - ./config.yaml:/app/config.yaml:ro,z
     depends_on:
       simulado:
         condition: service_healthy

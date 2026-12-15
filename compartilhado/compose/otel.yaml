@@ -15,7 +15,7 @@ services:
       # 80% do limit_mib do memory_limiter (../otel/collector.yaml).
       GOMEMLIMIT: 205MiB
     volumes:
-      - ../otel/collector.yaml:/etc/otelcol/config.yaml:ro
+      - ../otel/collector.yaml:/etc/otelcol/config.yaml:ro,z
     depends_on:
       jaeger:
         condition: service_healthy

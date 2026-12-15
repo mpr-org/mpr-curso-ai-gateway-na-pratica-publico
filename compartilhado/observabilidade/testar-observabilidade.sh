@@ -242,7 +242,7 @@ services:
       OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT: NO_CONTENT
       LITELLM_LOCAL_MODEL_COST_MAP: "True"
     volumes:
-      - ./config.yaml:/app/config.yaml:ro
+      - ./config.yaml:/app/config.yaml:ro,z
     ports: !override
       - "127.0.0.1::4000"
     depends_on:
@@ -260,7 +260,7 @@ services:
     user: "65534:65534"
     read_only: true
     volumes:
-      - "$SIMULADO_PY:/app/servidor.py:ro"
+      - "$SIMULADO_PY:/app/servidor.py:ro,z"
     environment:
       SIMULADO_NOME: simulado-falho
       SIMULADO_TAXA_500: "1"

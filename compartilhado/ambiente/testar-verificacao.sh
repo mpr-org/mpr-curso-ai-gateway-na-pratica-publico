@@ -3,6 +3,7 @@
 # df de mentira. Não precisa de Docker e não toca no .env.
 # Uso: bash compartilhado/ambiente/testar-verificacao.sh
 set -u
+unset CDPATH
 
 origem="$(cd "$(dirname "$0")/../.." && pwd)"
 tmp="$(mktemp -d)"
@@ -29,10 +30,11 @@ case "$*" in
   info*)
     if [ -n "${F_ERRO:-}" ]; then echo "$F_ERRO" >&2; exit 1; fi
     case "$*" in
-      *ServerVersion*) echo 29.0.0 ;;
+      *ServerVersion*) echo "${F_ENGINE:-29.0.0}" ;;
       *NCPU*) echo "${F_CPUS:-8} ${F_MEM:-8160000000}" ;;
       *SecurityOptions*) echo "${F_SEGURANCA:-[\"name=seccomp,profile=builtin\"]}" ;;
-      *DockerRootDir*) echo /nao/existe ;;
+      *DockerRootDir*) echo "${F_RAIZ:-/nao/existe}" ;;
+      *DriverStatus*) echo "${F_DRIVER:-[[Backing Filesystem extfs]]}" ;;
     esac ;;
   ps*) [ -z "${F_PS:-}" ] || echo "$F_PS" ;;
   *) echo "comando inesperado: docker $*" >&2; exit 99 ;;
@@ -48,7 +50,11 @@ EOF
 cat >"$tmp/bin/df" <<'EOF'
 #!/usr/bin/env bash
 echo "Filesystem 1024-blocks Used Available Capacity Mounted"
-echo "disco 999999999 1 ${F_LIVRE:-100000000} 1% /"
+livre="${F_LIVRE:-100000000}"
+# O último argumento é o caminho medido.
+[ "${!#}" != "${F_RAIZ:-}" ] || livre="${F_LIVRE_RAIZ:-$livre}"
+[ "${!#}" != "${AMBIENTE_CONTAINERD:-}" ] || livre="${F_LIVRE_CTD:-$livre}"
+echo "disco 999999999 1 $livre 1% /"
 EOF
 printf '#!/usr/bin/env bash\nexit 0\n' >"$tmp/bin/openssl"
 chmod +x "$tmp/bin/docker" "$tmp/bin/git" "$tmp/bin/df" "$tmp/bin/openssl"
@@ -128,6 +134,16 @@ env_bom
 mac
 esperar "macOS" 0 "ok     sistema: macOS" "nenhuma falha e 0 aviso(s)" "!AVISO" \
   "OPENAI_API_KEY: preenchida" "ANTHROPIC_API_KEY: vazia" "DEEPSEEK_API_KEY: vazia"
+
+# Caminho relativo a partir da raiz, com e sem CDPATH exportada.
+absoluto="$script" pasta="$PWD"
+cd "$tmp" && script=compartilhado/ambiente/verificar-ambiente.sh
+mac
+esperar "chamada relativa a partir da raiz" 0 "ok     .env existe"
+mac CDPATH=.
+esperar "CDPATH exportada" 0 "ok     .env existe"
+script="$absoluto"
+cd "$pasta" || exit
 for so in ubuntu debian rhel fedora centos; do
   rodar Linux "$so" linux
   esperar "$so" 0 "ok     sistema: $so de teste" "nenhuma falha"
@@ -169,7 +185,72 @@ esperar "Compose 5" 0 "ok     Docker Compose 5.7.0"
 fedora F_CLI="podman version 5.0.0"
 esperar "Podman" 1 "é o Podman" "!Docker em execução"
 fedora F_SEGURANCA='["name=selinux"]'
-esperar "SELinux no Fedora" 0 "AVISO  SELinux ativo"
+esperar "SELinux no Fedora: os volumes já têm o rótulo z" 0 "!SELinux" "0 aviso(s)"
+
+# Versão do Docker Engine
+ubuntu F_ENGINE=27.5.1
+esperar "Engine 27" 0 "AVISO  Docker Engine 27.5.1: use 28.0.0 ou mais novo" \
+  "rede local" "https://docs.docker.com/engine/network/port-publishing/" "1 aviso(s)"
+ubuntu F_ENGINE=28.0.0
+esperar "Engine 28" 0 "ok     Docker em execução (versão 28.0.0)" "!AVISO"
+ubuntu F_ENGINE=27.5.1
+esperar "Engine 27: mostra como atualizar" 0 "https://docs.docker.com/engine/install/"
+# 28.2.0 a 28.3.2: um reload do firewalld reabre portas de localhost (CVE-2025-54388).
+for v in 28.2.0 28.3.2 28.2.2+dfsg1; do
+  fedora F_ENGINE="$v"
+  esperar "Engine $v: firewalld" 0 "AVISO  Docker Engine $v: use 28.3.3 ou mais novo" \
+    "firewalld" "GHSA-x4rx-4gw3-53p4" "1 aviso(s)"
+done
+for v in 28.1.1 28.3.3 29.0.0; do
+  fedora F_ENGINE="$v"
+  esperar "Engine $v: sem aviso" 0 "nenhuma falha e 0 aviso(s)" "!GHSA"
+done
+
+# Disco no Linux: mede o DockerRootDir mesmo sem permissão de leitura.
+mkdir "$tmp/raiz-docker"
+# Como root (contêineres da matriz), o chmod não tira a leitura e este caso
+# não pega a regressão; quem pega é a execução como usuário comum.
+chmod 000 "$tmp/raiz-docker"
+ubuntu F_RAIZ="$tmp/raiz-docker" F_LIVRE_RAIZ=5000000
+esperar "DockerRootDir sem leitura" 0 "AVISO  disco livre: 5 GB"
+chmod 700 "$tmp/raiz-docker"
+ubuntu F_RAIZ=/nao/existe F_LIVRE_RAIZ=5000000
+esperar "DockerRootDir inexistente" 0 "ok     disco livre: 102 GB"
+
+# Com o image store do containerd, as imagens ficam fora do DockerRootDir:
+# vale o menor espaço entre as duas pastas.
+mkdir "$tmp/containerd"
+ctd='[[driver-type io.containerd.snapshotter.v1]]'
+ubuntu F_RAIZ="$tmp/raiz-docker" AMBIENTE_CONTAINERD="$tmp/containerd" \
+  F_DRIVER="$ctd" F_LIVRE_CTD=5000000
+esperar "imagens no containerd, disco pequeno" 0 "AVISO  disco livre: 5 GB"
+ubuntu F_RAIZ="$tmp/raiz-docker" AMBIENTE_CONTAINERD="$tmp/containerd" \
+  F_DRIVER="$ctd" F_LIVRE_RAIZ=5000000
+esperar "containerd folgado, volumes em disco pequeno" 0 "AVISO  disco livre: 5 GB"
+ubuntu F_RAIZ="$tmp/raiz-docker" AMBIENTE_CONTAINERD="$tmp/containerd" \
+  F_LIVRE_CTD=5000000
+esperar "image store clássico ignora o containerd" 0 "ok     disco livre: 102 GB"
+
+# Comandos do Compose: dizem onde rodar e o que apagam
+env_bom
+printf 'POSTGRES_PASSWORD=%s@\n' "$senha" >>"$env_teste"
+mac
+esperar "down -v avisa e diz a pasta" 1 "na pasta da aula" "APAGA OS DADOS" "docker compose down -v"
+env_bom
+
+# Mensagens que só aparecem em outras combinações (entram na conferência de largura)
+mv "$tmp/bin/docker" "$tmp/guardado"
+mac
+esperar "macOS sem docker" 1 "mac-install"
+wsl
+esperar "WSL2 sem docker" 1 "WSL Integration"
+mv "$tmp/guardado" "$tmp/bin/docker"
+mac F_COMPOSE=
+esperar "macOS sem plugin compose" 1 "Atualize o Docker Desktop"
+wsl F_CPUS=2
+esperar "WSL2 com poucos núcleos" 0 ".wslconfig"
+mac F_CPUS=2
+esperar "macOS com poucos núcleos" 0 "Settings > Resources"
 
 # Máquina
 mac F_CPUS=2 F_MEM=6200000000 F_LIVRE=5000000
@@ -196,7 +277,8 @@ esperar "permissão 644" 0 "AVISO  permissão do .env: 644"
 env_bom
 printf 'OPENAI_API_KEY=%s\r\n' "$MARCA" >>"$env_teste"
 mac
-esperar "CRLF e variável repetida" 0 "(CRLF)" "vale a última): OPENAI_API_KEY"
+esperar "CRLF e variável repetida" 0 "(CRLF)" "variável repetida no .env (vale a última):" \
+  "       OPENAI_API_KEY"
 env_bom
 printf 'LITELLM_MASTER_KEY=%s\nPOSTGRES_PASSWORD=%s@/:\nLITELLM_SALT_KEY=\n' "$salt" "$senha" >>"$env_teste"
 mac
@@ -214,7 +296,30 @@ esperar "valores de exemplo" 1 "LITELLM_SALT_KEY ainda tem um valor de exemplo" 
 # Shell
 env_bom
 mac OPENAI_API_KEY="$MARCA" SIMULADO_TAXA_500=1
-esperar "variáveis do shell" 0 "por cima do .env: OPENAI_API_KEY SIMULADO_TAXA_500"
+esperar "variáveis do shell" 0 "passam por cima do .env" \
+  "       unset OPENAI_API_KEY" "       unset SIMULADO_TAXA_500"
+
+# Largura: até 80 colunas. Conta caracteres, não bytes: tira os bytes de
+# continuação do UTF-8 antes de medir (vale em qualquer awk, inclusive busybox).
+largas() { LC_ALL=C tr -d '\200-\277' <"$1" | LC_ALL=C awk 'length > 80'; }
+env_bom
+for sistema in mac ubuntu wsl; do
+  : >"$tmp/feliz"
+  "$sistema"
+  printf '%s\n' "$saida" >"$tmp/feliz"
+  if [ "$status" = 0 ] && [ -z "$(largas "$tmp/feliz")" ]; then
+    resultado ok "caminho feliz em até 80 colunas ($sistema)"
+  else
+    resultado FALHA "caminho feliz acima de 80 colunas ($sistema)"
+    largas "$tmp/feliz" | sed 's/^/         | /'
+  fi
+done
+if [ -z "$(largas "$tmp/todas-as-saidas")" ]; then
+  resultado ok "nenhuma mensagem acima de 80 colunas"
+else
+  resultado FALHA "mensagens acima de 80 colunas"
+  largas "$tmp/todas-as-saidas" | sort -u | sed 's/^/         | /'
+fi
 
 # Segredos e somente leitura
 if grep -q "$MARCA" "$tmp/todas-as-saidas"; then

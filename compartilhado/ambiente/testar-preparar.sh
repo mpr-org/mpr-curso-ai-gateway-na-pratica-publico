@@ -76,6 +76,7 @@ rodar() { # [VAR=valor...]; deixa SAIDA e STATUS
     AMBIENTE_OS_RELEASE="$RAIZ/os-release-padrao" AMBIENTE_PROC_VERSION=/dev/null "$@" \
     "$BASH" "$LAB/compartilhado/ambiente/preparar.sh" 2>&1)"
   STATUS=$?
+  printf '%s\n' "$SAIDA" >>"$RAIZ/todas-as-saidas"
   vazou && { echo "FALHA  segredo na saída do cenário $N"; FALHAS=$((FALHAS + 1)); }
 }
 valor() { sed -n "s/^$1=//p" "$ENVF" | tail -1 | tr -d '\r'; }
@@ -93,6 +94,22 @@ vazou() {
   return 1
 }
 contem() { case "$SAIDA" in *"$1"*) return 0 ;; *) return 1 ;; esac; }
+comando_de_copiar() {
+  printf '%s\n' "$SAIDA" | awk '/^  sed -n / { n = 1 } n { print; if ($0 !~ /[|]$/) exit }'
+}
+sintaxe_ok() { [ -n "$1" ] && "$BASH" -n -c "$1"; }
+# Cola o comando na raiz da cópia, com a ferramenta de copiar de mentira.
+copia_a_chave() { # ferramenta
+  mkdir -p "$RAIZ/copiar"
+  printf '#!/bin/sh\ncat >"%s"\n' "$RAIZ/copiado" >"$RAIZ/copiar/$1"
+  chmod +x "$RAIZ/copiar/$1"
+  rm -f "$RAIZ/copiado"
+  (cd "$LAB" && PATH="$RAIZ/copiar:$CAMINHO" "$BASH" -c "$(comando_de_copiar)") || return 1
+  [ "$(cat "$RAIZ/copiado")" = "$(valor LITELLM_MASTER_KEY)" ]
+}
+# Conta caracteres, não bytes: tira os bytes de continuação do UTF-8.
+largas() { LC_ALL=C tr -d '\200-\277' <"$1" | LC_ALL=C awk 'length > 80'; }
+estreito() { [ -s "$1" ] && [ -z "$(largas "$1")" ]; }
 formato() { valor "$1" | grep -Eq "^$2\$"; }
 modo() { ls -l "$1" | cut -c1-10; }
 igual() { [ "$1" = "$2" ]; }
@@ -115,6 +132,24 @@ confere "as outras linhas são as do exemplo" igual \
 confere "chaves de provedor ficam vazias" grep -qx 'OPENAI_API_KEY=' "$ENVF"
 confere "mostra o próximo passo" contem "compartilhado/ambiente/verificar-ambiente.sh"
 confere "ensina a copiar sem mostrar" contem "tr -d '\r\n' |"
+confere "comando de copiar: sintaxe válida no Linux" sintaxe_ok "$(comando_de_copiar)"
+confere "comando de copiar: funciona colado na raiz (xclip)" copia_a_chave xclip
+confere "comando de copiar: usa .env relativo" nao contem "$ENVF"
+confere "Wayland em linha própria" contem $'\n  No Wayland, troque xclip -selection clipboard por wl-copy.'
+confere "lista o que gerou, um nome por linha" contem \
+  $'gerado no .env:\n       LITELLM_MASTER_KEY\n       LITELLM_SALT_KEY\n       POSTGRES_PASSWORD\n       GRAFANA_ADMIN_PASSWORD'
+printf '%s\n' "$SAIDA" >"$RAIZ/feliz"
+confere "caminho feliz em até 80 colunas (Linux)" estreito "$RAIZ/feliz"
+novo
+rodar AMBIENTE_UNAME=Darwin
+confere "macOS: comando igual ao do README" contem \
+  "  sed -n 's/^LITELLM_MASTER_KEY=//p' .env | tr -d '\r\n' | pbcopy"
+confere "macOS: diz para rodar na raiz" contem $'na raiz do repositório:\n  sed -n'
+confere "macOS: o comando copia a chave" copia_a_chave pbcopy
+printf '%s\n' "$SAIDA" >"$RAIZ/feliz"
+confere "caminho feliz em até 80 colunas (macOS)" estreito "$RAIZ/feliz"
+novo
+rodar
 confere "não sobra arquivo temporário" sem_temporario
 
 echo "# segunda execução e permissão 644"
@@ -179,6 +214,9 @@ novo
 confere "é executável" test -x "$AQUI/preparar.sh"
 confere "roda por caminho relativo" bash -c \
   'cd "$1" && env -i PATH="$2" AMBIENTE_UNAME=Linux AMBIENTE_OS_RELEASE="$3" ./compartilhado/ambiente/preparar.sh' - "$LAB" "$CAMINHO" "$RAIZ/os-release-padrao"
+novo
+confere "CDPATH exportada: cria o .env na raiz" bash -c \
+  'cd "$1" && env -i CDPATH=. PATH="$2" AMBIENTE_UNAME=Linux AMBIENTE_OS_RELEASE="$3" "$BASH" compartilhado/ambiente/preparar.sh && test -f .env' - "$LAB" "$CAMINHO" "$RAIZ/os-release-padrao"
 
 echo "# link simbólico"
 novo
@@ -214,6 +252,9 @@ rodar DOCKER_INFO=1 DOCKER_VOLUME=0
 confere "daemon parado: gera e avisa" igual "$STATUS" 0
 confere "daemon parado: não consulta volume" igual "$(cat "$RAIZ/docker.log")" info
 confere "daemon parado: aviso" contem "Docker indisponível"
+confere "daemon parado: diz o que fazer com banco antigo" contem "Se você já subiu o laboratório antes"
+confere "daemon parado: avisa que apagar perde os dados" contem "PERDE OS DADOS"
+confere "daemon parado: comando para apagar" contem "docker compose down -v"
 novo
 CAMINHO="$RAIZ/openssl:$RAIZ/bin"
 rodar
@@ -273,6 +314,8 @@ rodar AMBIENTE_UNAME=Linux AMBIENTE_OS_RELEASE="$RAIZ/os-release" AMBIENTE_PROC_
 confere "avisa sobre a permissão" contem "não consegui aplicar a permissão 600"
 confere "orienta sobre o /mnt/c" contem "/mnt/c"
 confere "indica o clip.exe" contem "clip.exe"
+rodar AMBIENTE_UNAME=Linux AMBIENTE_OS_RELEASE="$RAIZ/os-release"
+confere "fora do WSL: explica a permissão" contem "outros usuários"
 CAMINHO="$RAIZ/docker:$RAIZ/openssl:$RAIZ/bin"
 
 if [ -x "$RAIZ/git/git" ]; then
@@ -291,6 +334,10 @@ if [ -x "$RAIZ/git/git" ]; then
 else
   echo "AVISO  git ausente: testes do Git pulados"
 fi
+
+echo "# largura"
+confere "nenhuma mensagem acima de 80 colunas" estreito "$RAIZ/todas-as-saidas"
+largas "$RAIZ/todas-as-saidas" | sort -u | sed 's/^/         | /'
 
 echo
 if [ "$FALHAS" -gt 0 ]; then

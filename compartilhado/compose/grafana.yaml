@@ -24,8 +24,8 @@ services:
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
       GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
     volumes:
-      - ../grafana/provisioning:/etc/grafana/provisioning:ro
-      - ../grafana/paineis:/etc/grafana/paineis:ro
+      - ../grafana/provisioning:/etc/grafana/provisioning:ro,z
+      - ../grafana/paineis:/etc/grafana/paineis:ro,z
       - painel-k6:/var/lib/grafana-baixados:ro
       # Caminho que não existe na imagem: num caminho existente, o volume novo
       # herdaria o dono da pasta e o plugin-infinity não conseguiria gravar.
@@ -55,7 +55,7 @@ services:
     security_opt: ["no-new-privileges:true"]
     read_only: true
     volumes:
-      - ../observabilidade/baixar_painel_k6.py:/app/baixar_painel_k6.py:ro
+      - ../observabilidade/baixar_painel_k6.py:/app/baixar_painel_k6.py:ro,z
       - painel-k6:/saida
 
   # Baixa o plugin Infinity numa versão fixa e confere o SHA-256 guardado no
@@ -69,7 +69,7 @@ services:
     security_opt: ["no-new-privileges:true"]
     read_only: true
     volumes:
-      - ../observabilidade/baixar_plugin.py:/app/baixar_plugin.py:ro
+      - ../observabilidade/baixar_plugin.py:/app/baixar_plugin.py:ro,z
       - plugin-infinity:/saida
 
 volumes:

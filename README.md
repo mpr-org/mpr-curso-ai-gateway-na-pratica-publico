@@ -16,12 +16,13 @@ LiteLLM **1.108.21** (linha LTS), parte aberta, com a imagem fixada por digest. 
 
 - Sistema: macOS, Ubuntu, Debian, RHEL, Fedora ou CentOS. Distribuições derivadas e WSL2 funcionam por melhor esforço. Windows nativo não é suportado: use o WSL2.
 - Docker com **Compose 2.27.0 ou mais novo** (`docker compose version`). Versões antigas falham ou montam os arquivos errados.
-- Para a observabilidade (a partir da aula 3.2): **Docker Engine 28.0.0 ou mais novo** ([motivo](compartilhado/observabilidade/README.md#antes-de-subir-versão-do-docker)).
+- **Docker Engine 28.0.0 ou mais novo**, e fora da faixa de 28.2.0 a 28.3.2 ([motivo](compartilhado/observabilidade/README.md#antes-de-subir-versão-do-docker)). Sem isso, outras máquinas da sua rede podem alcançar as portas do laboratório.
 - Git e `openssl`.
+- Com SELinux no Docker (Fedora, RHEL): os arquivos montados pelo laboratório recebem o [rótulo `z`](https://docs.docker.com/engine/storage/bind-mounts/#configure-the-selinux-label), que muda o rótulo SELinux deles no seu disco.
 - Máquina: 4 núcleos e 8 GB de RAM livres para o Docker, e 20 GB de disco.
 - Opcional: conta de API na OpenAI, na Anthropic ou na DeepSeek. Pede cadastro e pagamento. Sem chave, use o provedor simulado.
 
-Os scripts de ambiente foram validados num macOS real e em contêineres Linux. O teste em máquinas Linux reais e no WSL2 real ainda está pendente.
+Os scripts de ambiente foram validados num macOS real e em contêineres Linux. As pastas de aula também passaram em máquinas virtuais Ubuntu 24.04 e Fedora 45 (x86-64), no Fedora com o SELinux desligado e ligado no Docker. O WSL2 e o Linux em ARM ainda não foram testados.
 
 ## Baixar o laboratório
 
@@ -75,7 +76,7 @@ docker compose up -d --wait
 
 Para receber correções: `git pull`. Nas pastas que constroem imagens próprias (como a 7.2 e a 7.3), suba com `docker compose up -d --build --wait`.
 
-Abra <http://localhost:4000/ui/> e entre com o usuário `admin` e, como senha, o valor de `LITELLM_MASTER_KEY`. A porta só é acessível pela sua máquina.
+Abra <http://localhost:4000/ui/> e entre com o usuário `admin` e, como senha, o valor de `LITELLM_MASTER_KEY`. Com o Docker Engine dos [requisitos](#requisitos), a porta só é acessível pela sua máquina ([motivo](compartilhado/observabilidade/README.md#antes-de-subir-versão-do-docker)).
 
 | Comando (na pasta da aula) | O que faz |
 |---|---|

@@ -6,6 +6,7 @@
 # com o repositório montado só para leitura.
 set -uo pipefail
 export LC_ALL=C
+unset CDPATH
 
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOCAL_DIR="$(cd "$AQUI/../.." && pwd -P)"
@@ -87,7 +88,8 @@ testar() {
   local nome="$1" imagem saida
   imagem="$(imagem_de "$nome")" || { echo "FALHA  distro desconhecida: $nome"; return 2; }
   saida="$(mktemp)"
-  if docker run --rm -v "$LOCAL_DIR:/repo:ro" "$imagem" sh -c "$DENTRO" >"$saida" 2>&1; then
+  # label=disable: com SELinux, lê o repositório sem mudar o rótulo dele.
+  if docker run --rm --security-opt label=disable -v "$LOCAL_DIR:/repo:ro" "$imagem" sh -c "$DENTRO" >"$saida" 2>&1; then
     echo "PASS  $nome ($(grep '^so:' "$saida" | head -1))"
     rm -f "$saida"
   else

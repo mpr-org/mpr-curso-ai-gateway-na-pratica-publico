@@ -109,7 +109,7 @@ subir() {
     # EXTRA sem aspas de propósito: os valores dos testes não têm espaço.
     # shellcheck disable=SC2086
     docker run -d --name "$NOME" --user 65534:65534 --read-only \
-      -p 127.0.0.1::8000 -v "$SERVIDOR:/app/servidor.py:ro" $EXTRA \
+      -p 127.0.0.1::8000 -v "$SERVIDOR:/app/servidor.py:ro,z" $EXTRA \
       "$IMAGEM" python -u /app/servidor.py >/dev/null 2>&1 || return 1
     porta="$(docker port "$NOME" 8000/tcp 2>/dev/null | head -1 | sed 's/.*://')"
     [ -n "$porta" ] || return 1
@@ -275,7 +275,7 @@ for var in SIMULADO_LATENCIA_MS=abc SIMULADO_TAXA_500=2 SIMULADO_TAXA_429=-1 SIM
   if [ "$MODO" = docker ]; then
     NOME="${PREFIXO}-$N"
     saida="$(docker run --name "$NOME" --user 65534:65534 --read-only \
-      -v "$SERVIDOR:/app/servidor.py:ro" -e "$var" \
+      -v "$SERVIDOR:/app/servidor.py:ro,z" -e "$var" \
       "$IMAGEM" python -u /app/servidor.py 2>&1)"
     codigo=$?
     parar

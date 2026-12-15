@@ -1,6 +1,6 @@
 """Testes do guardrail Aurora. Rodam dentro da imagem do LiteLLM (por digest):
 
-    docker run --rm --entrypoint python -v "$PWD":/t:ro IMAGEM /t/testar_aurora.py
+    docker run --rm --entrypoint python -v "$PWD/compartilhado/guardrails":/t:ro,z IMAGEM /t/testar_aurora.py
 
 Só usa a biblioteca padrão e o próprio LiteLLM. Dados fictícios.
 """

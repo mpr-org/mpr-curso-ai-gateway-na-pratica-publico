@@ -6,7 +6,6 @@ set +x # os segredos não podem aparecer nem com `bash -x`
 set -euo pipefail
 umask 077 # arquivos novos nascem só para o seu usuário
 export LC_ALL=C # lê o .env byte a byte, mesmo com acento fora do UTF-8
-unset CDPATH
 
 . "$(dirname "${BASH_SOURCE[0]}")/so.sh"
 
@@ -28,12 +27,16 @@ if [ "$EUID" = 0 ] && [ "${SUDO_USER:-root}" != root ]; then
 fi
 
 if ! command -v openssl >/dev/null 2>&1; then
+  extra=""
   case "$SISTEMA" in
     debian) como="sudo apt-get update && sudo apt-get install -y openssl" ;;
     rhel) como="sudo dnf install -y openssl" ;;
-    *) como="brew install openssl (o macOS já traz um em /usr/bin; confira o PATH)" ;;
+    *)
+      como="brew install openssl"
+      extra="O macOS já traz um em /usr/bin; confira o PATH."
+      ;;
   esac
-  abortar "openssl não encontrado" "Instale com: $como"
+  abortar "openssl não encontrado" "Instale com: $como" ${extra:+"$extra"}
 fi
 
 # Gravar através de um link poderia levar os segredos para fora do .gitignore.
@@ -49,7 +52,8 @@ if command -v git >/dev/null 2>&1 &&
   [ "$(git -C "$DIR_LOCAL" rev-parse --is-inside-work-tree 2>/dev/null || true)" = true ] &&
   ! git -C "$DIR_LOCAL" check-ignore -q .env; then
   abortar "o Git não ignora o .env; nada foi gravado" \
-    "Confira se o .gitignore tem a linha .env e se o arquivo não foi adicionado ao Git."
+    "Confira se o .gitignore tem a linha .env" \
+    "e se o arquivo não foi adicionado ao Git."
 fi
 
 # --- Leitura (o .env nunca é executado) ---
@@ -86,7 +90,8 @@ definir() { # nome, valor
     case "${linhas[alvo]}" in *$'\r') fim=$'\r' ;; *) fim="" ;; esac
   fi
   if [ "$vezes" -gt 1 ]; then
-    aviso "$1 aparece $vezes vezes no .env; vale a última. Apague as repetidas."
+    aviso "$1 aparece $vezes vezes no .env; vale a última."
+    dica "Apague as repetidas."
   fi
   linhas[alvo]="$1=$2$fim"
 }
@@ -105,6 +110,11 @@ if [ -n "$banco_vazias" ]; then
     if docker volume inspect "$VOLUME_BANCO" >/dev/null 2>&1; then bloqueado=1; fi
   else
     aviso "Docker indisponível: não conferi se já existe um banco do laboratório"
+    dica "Gero o que falta assim mesmo. Se você já subiu o laboratório antes,"
+    dica "valores novos não abrem o banco antigo. Nesse caso, inicie o Docker e"
+    dica "recupere os valores antigos no .env ou apague o banco (PERDE OS DADOS),"
+    dica "rodando numa pasta de aula:"
+    dica "  docker compose down -v"
   fi
 fi
 
@@ -144,7 +154,8 @@ fi
 
 if [ "$criar" = 1 ]; then ok ".env criado a partir do .env.example"; fi
 if [ -n "$gerados" ]; then
-  ok "gerado no .env:$gerados"
+  ok "gerado no .env:"
+  for nome in $gerados; do dica "$nome"; done
 elif [ "$bloqueado" = 0 ]; then
   ok "nada a gerar: as variáveis obrigatórias já estão preenchidas"
 fi
@@ -157,13 +168,15 @@ else
   if [ "$WSL" = 1 ]; then
     dica "No WSL, clone o repositório na sua pasta do Linux (~), não em /mnt/c."
   else
-    dica "Este sistema de arquivos não aceita a permissão; outros usuários podem ler o arquivo."
+    dica "Este sistema de arquivos não aceita a permissão;"
+    dica "outros usuários podem ler o arquivo."
   fi
 fi
 
 if [ "$bloqueado" = 1 ]; then
   # Sem valores provisórios, o próprio `docker compose down` falharia.
-  abortar "já existe um banco ($VOLUME_BANCO) e está vazio no .env:$banco_vazias" \
+  abortar "já existe um banco ($VOLUME_BANCO)" \
+    "Vazio no .env:$banco_vazias" \
     "Não gerei esses valores: os novos não abririam o banco antigo. Escolha:" \
     "1. Recupere os valores antigos no .env e rode este script de novo." \
     "2. Apague você mesmo o banco (PERDE OS DADOS). Numa pasta de aula, rode:" \
@@ -171,19 +184,21 @@ if [ "$bloqueado" = 1 ]; then
     "   Depois, rode este script de novo."
 fi
 
-if [ "$SISTEMA" = macos ]; then
-  copiar="pbcopy"
-elif [ "$WSL" = 1 ]; then
-  copiar="clip.exe"
-else
-  copiar="xclip -selection clipboard    (no Wayland: wl-copy)"
-fi
-
 echo
 echo "As chaves de provedores são opcionais: edite o .env à mão (aulas 2.7 a 2.9)."
 echo
-echo "Para copiar a chave mestra (senha do usuário admin) sem mostrá-la na tela:"
-printf "  sed -n 's/^LITELLM_MASTER_KEY=//p' \"%s\" | tr -d '\\\\r\\\\n' | %s\n" "$ARQUIVO_ENV" "$copiar"
+echo "Para copiar a chave mestra (senha do usuário admin) sem mostrá-la na tela,"
+echo "na raiz do repositório:"
+comando="sed -n 's/^LITELLM_MASTER_KEY=//p' .env | tr -d '\\r\\n' |"
+if [ "$SISTEMA" = macos ]; then
+  printf '  %s pbcopy\n' "$comando"
+elif [ "$WSL" = 1 ]; then
+  printf '  %s clip.exe\n' "$comando"
+else
+  # A linha que termina em | continua na de baixo: dá para colar as duas.
+  printf '  %s\n    xclip -selection clipboard\n' "$comando"
+  echo "  No Wayland, troque xclip -selection clipboard por wl-copy."
+fi
 echo
 echo "Próximo passo, na raiz do repositório:"
 echo "  compartilhado/ambiente/verificar-ambiente.sh"
