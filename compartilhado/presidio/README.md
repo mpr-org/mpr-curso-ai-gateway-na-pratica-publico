@@ -14,8 +14,6 @@ Este não é um projeto oficial do LiteLLM nem do Presidio.
 | [nlp.yaml](nlp.yaml), [reconhecedores.yaml](reconhecedores.yaml), [analisador.yaml](analisador.yaml) | Motor de NLP em português, reconhecedores ligados e idiomas do motor (os três precisam concordar em `pt`). |
 | [Dockerfile.analyzer](Dockerfile.analyzer) | Analisador oficial por digest + modelo spaCy `pt_core_news_md` + os arquivos acima. |
 | [gerar_cpf.py](gerar_cpf.py) | CPFs fictícios válidos, só na tela. |
-| [testar_cpf.py](testar_cpf.py) | Testes da regra do CPF (só biblioteca padrão). |
-| [testar-presidio.sh](testar-presidio.sh) | Teste de ponta a ponta com Docker. |
 | [../compose/presidio.yaml](../compose/presidio.yaml) | Bloco compartilhado: analisador + anonimizador. |
 
 ## Por que um reconhecedor próprio
@@ -35,7 +33,7 @@ Este não é um projeto oficial do LiteLLM nem do Presidio.
 
 ## Formatos que escapam (material da aula 5.2)
 
-O teste comprova cada um. Nenhum é bug: é o limite de um reconhecedor por padrão.
+Cada um foi comprovado em teste. Nenhum é bug: é o limite de um reconhecedor por padrão.
 
 | Escapa | Exemplo (gerado na hora) | Por quê |
 |---|---|---|
@@ -51,10 +49,10 @@ A defesa é em camadas: o que o Presidio não pega, a política de logs (aula 6.
 
 ## Como usar
 
+Para gerar CPFs fictícios válidos, na raiz do repositório:
+
 ```bash
-sh compartilhado/presidio/testar-presidio.sh   # sobe tudo descartável e confere
-python3 compartilhado/presidio/testar_cpf.py   # só a regra do CPF
-python3 compartilhado/presidio/gerar_cpf.py 3  # 3 CPFs fictícios válidos
+python3 compartilhado/presidio/gerar_cpf.py 3
 ```
 
 No `config.yaml` do gateway (LiteLLM 1.108.21):

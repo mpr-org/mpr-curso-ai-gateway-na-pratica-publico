@@ -54,12 +54,6 @@ Para conferir que não há chave de provedor na página, rode o comando abaixo. 
 docker compose exec app-atendimento env | grep API_KEY
 ```
 
-## Testar
-
-```bash
-compartilhado/validacao/validar-aulas.sh aulas/7.2-app-atendimento
-```
-
 Mais detalhes sobre as peças em [compartilhado/acme](../../compartilhado/acme/README.md).
 
 ## Parar

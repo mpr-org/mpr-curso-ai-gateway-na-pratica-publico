@@ -76,12 +76,6 @@ docker compose run --rm --no-deps agente-pesquisa
 
 O agente termina com código `0` só quando o gateway recusa o e-mail com a mensagem de permissão. Se o envio passar, sai com `3`; com outro erro na chamada (servidor fora do ar, ferramenta com outro nome), sai com `2`. O `1` é falha do próprio programa. O próximo `docker compose up -d --wait` restaura o bloqueio.
 
-## Testar
-
-```bash
-compartilhado/validacao/validar-aulas.sh aulas/7.3-agente-pesquisa
-```
-
 Mais detalhes sobre as peças em [compartilhado/acme](../../compartilhado/acme/README.md).
 
 ## Parar

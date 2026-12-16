@@ -65,7 +65,7 @@ Da 3.2 até antes da 6.3, o `otel.yaml` fica fora da lista, o `otel` fora dos `c
 
 A última entrada é o [gerador de carga](../carga/README.md), para os painéis terem dados. Nas aulas com fallback, acrescente o `simulado-b.yaml`.
 
-Nenhuma pasta de aula inclui estes blocos ainda. Por enquanto, quem os exercita é o [teste](#como-testar).
+Nenhuma pasta de aula inclui estes blocos ainda.
 
 ## Antes de subir: versão do Docker
 
@@ -507,8 +507,6 @@ Efeito no [alerta de orçamento](#orçamento-do-time-acima-de-80), com 2 workers
 
 O worker que não atendeu o pedido guarda o orçamento antigo até a próxima atualização periódica (a cada 5 min). A consulta do alerta junta o menor restante com o maior máximo entre as séries e mistura valores de processos diferentes.
 
-O `testar-observabilidade.sh` passou com 1, 2 e 4 workers (0 falhas): ele confere que houve 429, mas não quantos pedidos passaram.
-
 ### Vazão e latência
 
 Três rodadas por configuração, ordem alternada; "inconclusivo" quando as faixas se sobrepõem.
@@ -560,17 +558,3 @@ Nas 48 execuções da matriz, nenhum worker morreu. Nos testes funcionais, com o
 - Não confie nos gauges por processo para alertar: reinicie o gateway depois que um worker morrer, ou alerte só com contadores.
 - Some o custo em RAM da tabela acima e as conexões com o Postgres: o próprio gateway avisa na partida o total (workers x 10).
 - Mais de uma réplica do gateway não foi testada aqui.
-
-## Como testar
-
-O `testar-observabilidade.sh` sobe um projeto Compose descartável, gera carga, falha e gasto, e confere os painéis, o alerta e o trace. Não toca no `.env`. Na raiz do repositório:
-
-```bash
-bash compartilhado/observabilidade/testar-observabilidade.sh
-bash compartilhado/observabilidade/testar-observabilidade.sh --manter
-```
-
-- Sem `--manter`, ele usa portas aleatórias e derruba tudo no fim.
-- Com `--manter`, tudo fica no ar em `127.0.0.1:3000` (Grafana), `:9090` (Prometheus) e `:16686` (Jaeger), para você olhar. Pare o seu laboratório antes. O script mostra o **caminho** do arquivo com a senha descartável do Grafana, nunca a senha.
-
-O ponta a ponta roda no macOS e precisa de `docker`, `curl`, `python3` e `openssl`. Variáveis: `OBS_DURACAO` (duração de cada carga, padrão `60s`), `OBS_DIR` (pasta de trabalho) e `COMPOSE_BIN`. `criar_chave.py` e `baixar_painel_k6.py` rodam só dentro da imagem fixada; `conferir_paineis.py` e `testar_conferir.py` rodam no host e entram na matriz de SOs.

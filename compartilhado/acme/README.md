@@ -72,7 +72,7 @@ Fontes: documentação do LiteLLM sobre [MCP](https://docs.litellm.ai/docs/mcp),
 
 ## Dependências
 
-Cada serviço tem o seu ambiente: o `requirements.in` lista o que é direto, e o `requirements.txt` fixa tudo com hash.
+Cada serviço tem o seu ambiente: o `requirements.txt` fixa tudo com hash.
 
 | Serviço | Diretas |
 |---|---|
@@ -82,19 +82,7 @@ Cada serviço tem o seu ambiente: o `requirements.in` lista o que é direto, e o
 
 O agente e o servidor usam linhas diferentes do SDK de MCP porque o `langchain-mcp-adapters` 0.3.2 exige `mcp` 1.x. Cada um fala só com o gateway, pela rede, e as duas linhas se entendem.
 
-As versões foram resolvidas com pacotes publicados até 02/12/2026. Para regenerar, na pasta do serviço:
-
-```bash
-uv pip compile requirements.in --generate-hashes --universal --python-version 3.13 -o requirements.txt
-```
-
-## Testar
-
-```bash
-compartilhado/acme/testar-acme.sh
-```
-
-Sobe as pastas 7.2 e 7.3 numa cópia temporária, com segredos descartáveis, e derruba tudo no fim. Precisa das portas 4000 e 8501 livres.
+As versões foram resolvidas com pacotes publicados até 02/12/2026.
 
 ## Limites
 

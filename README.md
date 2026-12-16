@@ -99,14 +99,6 @@ O Postgres grava a senha na primeira subida. Se você trocar a `POSTGRES_PASSWOR
 
 Métricas, painéis e alertas (a partir da aula 3.2) e traces no Jaeger (a partir da 6.3) ficam num perfil à parte do Compose: veja a [observabilidade](compartilhado/observabilidade/README.md).
 
-## Testar uma pasta de aula
-
-```bash
-compartilhado/validacao/validar-aulas.sh aulas/2.2-subir-o-gateway
-```
-
-O script sobe a pasta numa cópia temporária, com segredos descartáveis e outro nome de projeto. Ele não mexe no seu `.env` nem no seu banco. Pare o laboratório antes, porque as portas dele (4000 e, a partir da 7.2, 8501) precisam estar livres.
-
 ## Custo estimado de API
 
 Com o provedor simulado, local e sem chave, o curso inteiro custa **zero**: use só ele se não quiser nenhum teste pago. Com chaves reais, em números redondos, o curso inteiro custa **até US$ 1 na OpenAI, até US$ 2 na Anthropic e até US$ 3,50 na DeepSeek** (fora do horário de pico; no pico, até US$ 6). A estimativa detalhada, **por provedor usado**:
@@ -154,7 +146,7 @@ Os modelos de cada aula serão confirmados no `config.yaml`. Na DeepSeek, o pico
 
 ## Imagem do LiteLLM
 
-O [compose do gateway](compartilhado/compose/litellm.yaml) e o [Dockerfile](compartilhado/litellm/Dockerfile) usam o mesmo digest. Ao trocar de versão, atualize os dois.
+O [compose do gateway](compartilhado/compose/litellm.yaml) usa a imagem oficial, fixada por digest.
 
 ### Verificar a assinatura
 

@@ -2,7 +2,7 @@
 # Não use caminhos relativos aqui: eles são resolvidos a partir da pasta da aula.
 services:
   litellm:
-    # LiteLLM 1.108.21 (LTS). Mesmo digest de ../litellm/Dockerfile: atualize os dois juntos.
+    # LiteLLM 1.108.21 (LTS), fixado por digest.
     image: ghcr.io/berriai/litellm:1.108.21@sha256:3feea1510aece7a1a867268a802559a800d3eaad56bd658fd4f917c15cac70e1
     ports:
       - "127.0.0.1:4000:4000"

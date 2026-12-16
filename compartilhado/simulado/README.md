@@ -19,7 +19,6 @@ Dentro da rede do compose, o endereço é `http://simulado:8000/v1`. Nenhuma por
 | Serviço `simulado` | [simulado.yaml](../compose/simulado.yaml) | contêiner do provedor principal |
 | Serviço `simulado-b` | [simulado-b.yaml](../compose/simulado-b.yaml) | segundo provedor, para ter para onde fugir quando o primeiro cair |
 | Variáveis | [.env.example](../../.env.example) | exemplos para copiar no `.env` |
-| Teste | [testar-simulado.sh](testar-simulado.sh) | confere o comportamento do servidor |
 
 ### O contêiner
 
@@ -232,33 +231,6 @@ model_list:
 | `model` | o prefixo `openai/` manda o LiteLLM falar o protocolo da OpenAI |
 | `api_base` | endereço do simulado na rede do compose |
 | `api_key` | qualquer texto: o simulado não confere |
-
-## Como testar
-
-O [testar-simulado.sh](testar-simulado.sh) sobe contêineres descartáveis com a mesma imagem (por digest) e o mesmo `servidor.py` do compose, em `127.0.0.1` numa porta aleatória. Não toca no `.env` e remove os contêineres no fim.
-
-| Caso | O que confere |
-|---|---|
-| 1. JSON normal | status, texto, tokens, cabeçalho com o nome e 400 em pedido inválido |
-| 2. Streaming | `[DONE]`, `finish_reason` e `usage` com e sem `include_usage` |
-| 3. Uso sempre | `usage` no streaming sem `include_usage` |
-| 4. Erros | 503, 500 e 429, com corpo de erro |
-| 5. Latência | a resposta demora o configurado |
-| 6. Timeout | a chamada sorteada espera e depois responde |
-| 7. Recriação | outra variável muda o comportamento com a mesma imagem |
-| 8. Valores inválidos | o servidor não sobe e a mensagem cita a variável |
-| 9. Cliente que desiste | o log não mostra traceback e o servidor continua respondendo |
-| 10. Ferramentas | pede a primeira ferramenta, com e sem streaming; cita o resultado; respeita `tool_choice: none`; 400 sem mensagem |
-
-```bash
-sh compartilhado/simulado/testar-simulado.sh
-```
-
-Precisa de `docker` e `curl`. Sem o Docker, `--local` roda o mesmo teste com o `python3` da máquina, numa porta alta própria:
-
-```bash
-sh compartilhado/simulado/testar-simulado.sh --local
-```
 
 ## O que ele não faz
 

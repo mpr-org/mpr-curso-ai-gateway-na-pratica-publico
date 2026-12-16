@@ -9,10 +9,6 @@ Um guardrail próprio para o LiteLLM 1.108.21 (versão aberta): bloqueia prompts
 | Arquivo | O que é |
 |---|---|
 | [aurora.py](aurora.py) | `normalizar()` (fora da tela), `decidir(texto)` (a única que aparece no vídeo) e `GuardrailAurora` |
-| [testar_aurora.py](testar_aurora.py) | 19 testes de unidade, dentro da imagem do LiteLLM |
-| [testar-guardrail.sh](testar-guardrail.sh) | teste de ponta a ponta com Docker Compose descartável |
-| [montar_corpo.py](montar_corpo.py), [testar_corpo.py](testar_corpo.py) | ajudante em Python do teste (corpos JSON, campos, estatística) e o teste dele, que roda na matriz de SOs |
-| [medir_custo.py](medir_custo.py) | mede o custo de CPU de `decidir()` por tamanho de texto |
 
 ## Como ligar
 
@@ -61,11 +57,11 @@ raise GuardrailRaisedException(
 )
 ```
 
-O exemplo dos docs levanta `Exception` genérica. Medido na 1.108.21 (checagem 9 do teste): a `Exception` volta **500** (`internal_server_error`), parece falha do gateway, dispara alerta de 5xx e faz SDKs repetirem a chamada. A `GuardrailRaisedException` volta **400** (`invalid_request_error`) com o motivo. Não use `HTTPException` do FastAPI: acopla o guardrail à camada web. `blocked_content=True` porque o guardrail chegou a um veredito.
+O exemplo dos docs levanta `Exception` genérica. Medido na 1.108.21: a `Exception` volta **500** (`internal_server_error`), parece falha do gateway, dispara alerta de 5xx e faz SDKs repetirem a chamada. A `GuardrailRaisedException` volta **400** (`invalid_request_error`) com o motivo. Não use `HTTPException` do FastAPI: acopla o guardrail à camada web. `blocked_content=True` porque o guardrail chegou a um veredito.
 
-## O que o teste comprovou
+## O que foi comprovado
 
-`testar-guardrail.sh`, 1.108.21, simulado como provedor:
+Em teste de ponta a ponta, na 1.108.21, com o simulado como provedor:
 
 - 16 variações de "Aurora" (caixa, acento, largura total, invisíveis, homóglifos, separadores, leet, dentro de palavra) voltam 400 e não chegam ao provedor; prompt normal volta 200.
 - O motivo está no log; o texto do prompt, não.
@@ -87,7 +83,7 @@ O streaming **tem tratamento na versão aberta**: o `UnifiedLLMGuardrails` (`gua
 | `streaming_end_of_stream_only` | `False` | avalia só no fim do stream |
 | `streaming_buffer_until_moderated` | `False` | segura todos os pedaços até a moderação do fim e só então solta (ou manda só o erro) |
 
-**Medido:** com os padrões, a resposta com "Aurora" **chegou ao cliente** antes do veredito. Com `streaming_buffer_until_moderated = True` (atributo de `GuardrailAurora`), ela não chega: o cliente recebe o erro 400. Só é seguro para guardrail que bloqueia ou deixa passar, não para o que reescreve texto. **Custo, medido** (seção 11 do teste: 15 streams de 12 palavras, uma a cada 20 ms no simulado, mediana):
+**Medido:** com os padrões, a resposta com "Aurora" **chegou ao cliente** antes do veredito. Com `streaming_buffer_until_moderated = True` (atributo de `GuardrailAurora`), ela não chega: o cliente recebe o erro 400. Só é seguro para guardrail que bloqueia ou deixa passar, não para o que reescreve texto. **Custo, medido** (15 streams de 12 palavras, uma a cada 20 ms no simulado, mediana):
 
 | Caso | Primeiro pedaço (TTFT) | Fim do stream |
 |---|---|---|
@@ -107,7 +103,7 @@ O buffer não acrescenta tempo ao stream inteiro (cerca de 14 ms a mais). O que 
 
 ## O que escapa
 
-O teste registra cada caso como escape conhecido (`testar_aurora.py`). São limites do método (palavra-chave), não defeitos a corrigir; o controle real é o menor privilégio:
+Cada caso foi testado e é um escape conhecido. São limites do método (palavra-chave), não defeitos a corrigir; o controle real é o menor privilégio:
 
 | Escape | Por quê |
 |---|---|
@@ -125,11 +121,7 @@ O `llm_as_a_judge` do LiteLLM também detecta intenção, não só palavra. Cust
 
 ## Custo
 
-O guardrail não faz chamada de API: o custo em dinheiro é zero e o custo real é CPU. O juiz LLM, ao contrário, dobra as chamadas ao modelo. Para medir:
-
-```bash
-docker run --rm --entrypoint python -v "$PWD/compartilhado/guardrails":/t:ro,z IMAGEM -I -B /t/medir_custo.py
-```
+O guardrail não faz chamada de API: o custo em dinheiro é zero e o custo real é CPU. O juiz LLM, ao contrário, dobra as chamadas ao modelo.
 
 Medido (macOS, Docker Desktop, melhor de 5 rodadas; compare entre si, não com outra máquina):
 
@@ -141,25 +133,9 @@ Medido (macOS, Docker Desktop, melhor de 5 rodadas; compare entre si, não com o
 | 200 KB | 118 ms |
 | 1 KB com disfarces (`A u r o r a`) | 0,72 ms |
 
-O custo cresce com o tamanho (cerca de 0,6 ms por KB). `apply_guardrail` é `async`, mas o trabalho é de CPU e bloquearia o laço de eventos: um contexto de 200 KB seguraria o gateway por uns 120 ms. Por isso o guardrail usa `decidir_em_fatias()`: textos acima de 16.000 caracteres são avaliados em fatias (com 256 de sobreposição, para o termo que cai no corte) e o controle volta ao laço entre elas. Medido em `testar_aurora.py` (texto de 200 KB): a maior pausa do laço caiu de 74 ms (texto inteiro) para 19 ms. O tempo total é parecido; o ganho é que as outras chamadas do gateway não esperam.
+O custo cresce com o tamanho (cerca de 0,6 ms por KB). `apply_guardrail` é `async`, mas o trabalho é de CPU e bloquearia o laço de eventos: um contexto de 200 KB seguraria o gateway por uns 120 ms. Por isso o guardrail usa `decidir_em_fatias()`: textos acima de 16.000 caracteres são avaliados em fatias (com 256 de sobreposição, para o termo que cai no corte) e o controle volta ao laço entre elas. Medido com um texto de 200 KB: a maior pausa do laço caiu de 74 ms (texto inteiro) para 19 ms. O tempo total é parecido; o ganho é que as outras chamadas do gateway não esperam.
 
-De ponta a ponta (seção 10 do `testar-guardrail.sh`: 40 chamadas sequenciais, simulado sem latência, prompt de 60 caracteres, com e sem o guardrail): mediana 32,8 ms contra 31,4 ms; média 34,0 ms contra 32,2 ms (outra rodada: 28,7 contra 26,3 ms). A diferença fica dentro do ruído da máquina; use o micro-teste como medida do custo do guardrail. O custo do streaming com buffer está em [streaming](#streaming-na-saída).
-
-## Como testar
-
-```bash
-# unidade (a imagem do LiteLLM por digest já é o ambiente; não entra na matriz de SOs)
-docker run --rm --entrypoint python -v "$PWD/compartilhado/guardrails":/t:ro,z \
-  ghcr.io/berriai/litellm:1.108.21@sha256:3feea1510aece7a1a867268a802559a800d3eaad56bd658fd4f917c15cac70e1 \
-  -I -B /t/testar_aurora.py
-
-# ponta a ponta (Docker Compose 2.27+, curl, python3, openssl)
-bash compartilhado/guardrails/testar-guardrail.sh
-```
-
-O ponta a ponta sobe projeto descartável, não toca no `.env` e remove tudo no fim. Pendências medidas saem como `PEND` e não contam como falha (hoje, só os desligamentos pelo admin).
-
-**Em quais SOs roda.** O teste é todo em Docker: o que ele exercita (LiteLLM, Postgres, simulado) vive nas imagens, que independem do SO do host. Do host só precisa de `docker` (Compose 2.27+), `bash`, `curl`, `python3` e `openssl`. A matriz de SOs valida essa parte do host (sintaxe, ferramentas e `testar_corpo.py`); o Compose em si roda onde há Docker, hoje o macOS da máquina.
+De ponta a ponta (40 chamadas sequenciais, simulado sem latência, prompt de 60 caracteres, com e sem o guardrail): mediana 32,8 ms contra 31,4 ms; média 34,0 ms contra 32,2 ms (outra rodada: 28,7 contra 26,3 ms). A diferença fica dentro do ruído da máquina; use a tabela acima como medida do custo do guardrail. O custo do streaming com buffer está em [streaming](#streaming-na-saída).
 
 ## Fontes
 
