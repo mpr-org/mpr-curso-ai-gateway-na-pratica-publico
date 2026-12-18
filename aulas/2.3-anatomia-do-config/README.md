@@ -10,7 +10,9 @@ chave de provedor.
 | `override.yaml` | monta o `config.yaml` no gateway |
 | `compose.yaml` | inclui os blocos compartilhados e o `override.yaml` |
 
-## Os quatro blocos
+## Os blocos
+
+O `config.yaml` tem quatro blocos. O LiteLLM lê cinco seções principais; a quinta, `environment_variables`, não entra nesta aula.
 
 | Bloco | O que decide | Neste arquivo |
 |---|---|---|
@@ -18,6 +20,7 @@ chave de provedor.
 | `router_settings` | como escolher entre os destinos de um mesmo nome | a estratégia padrão, `simple-shuffle` |
 | `litellm_settings` | o comportamento de cada chamada | `drop_params`: tira o parâmetro que o provedor não aceita |
 | `general_settings` | o próprio gateway | a master key, lida do ambiente |
+| `environment_variables` | variáveis de ambiente definidas no próprio arquivo | não usada nesta aula: os segredos ficam no `.env` |
 
 O nome que a aplicação pede (`model_name`) não é o nome do modelo no provedor (`model`). A
 aplicação só conhece `atendimento-rapido`; quem responde por ele é decidido aqui.
@@ -26,6 +29,8 @@ O preço em `model_info` é inventado: serve só para o custo aparecer na Admin 
 
 `os.environ/LITELLM_MASTER_KEY` manda o gateway ler o valor da variável de ambiente. O segredo
 fica no `.env`, nunca no `config.yaml`.
+
+Há ainda seções opcionais, que o curso usa só quando precisa: `include`, `guardrails`, `mcp_servers`, `vector_store_registry`, `credential_list`, `callback_settings`, `policies` e `policy_attachments`.
 
 Nomes das seções e das opções conferidos no LiteLLM 1.108.21. Referência:
 [configuração do proxy](https://docs.litellm.ai/docs/proxy/configs) e
@@ -47,7 +52,7 @@ Se o laboratório da aula 2.2 estiver no ar, o Compose recria só o gateway, ago
 ## Ver os modelos
 
 Abra <http://localhost:4000/ui/>, entre como na [aula 2.2](../2.2-subir-o-gateway/README.md#entrar-na-admin-ui)
-e vá em **Models**. Aparecem `atendimento-rapido` e `pesquisa-forte`. A primeira chamada fica
+e vá em **Models + Endpoints**. Aparecem `atendimento-rapido` e `pesquisa-forte`. A primeira chamada fica
 para a aula seguinte.
 
 ## Mudou o config.yaml?
