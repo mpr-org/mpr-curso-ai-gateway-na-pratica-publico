@@ -11,7 +11,7 @@ Cada pasta tem o estado completo do laboratório no fim da aula. Use sempre a `m
 | 2.1 Preparar o ambiente | [`2.1-preparar-o-ambiente`](2.1-preparar-o-ambiente/) | script | verificação do ambiente | pronta |
 | 2.2 Subir o gateway | [`2.2-subir-o-gateway`](2.2-subir-o-gateway/) | própria | gateway, banco e provedor simulado | pronta |
 | 2.3 Anatomia do config.yaml | [`2.3-anatomia-do-config`](2.3-anatomia-do-config/) | própria | primeiro `config.yaml` | pronta |
-| 2.4 Primeira chamada | `2.4-primeira-chamada` | herda 2.3 | chamadas com curl e SDK | planejada |
+| 2.4 Primeira requisição | [`2.4-primeira-requisicao`](2.4-primeira-requisicao/) | herda 2.3 | requisições com curl e SDK | pronta |
 | 2.5 Provedor simulado | `2.5-provedor-simulado` | herda 2.3 | latência e erro no `.env` | planejada |
 | 2.6 Seus provedores | `2.6-seus-provedores` | própria | grupos de modelo por provedor | planejada |
 | 2.6 Exercício (resposta) | `2.6-exercicio-resposta` | própria | grupos com um terceiro modelo | planejada |

@@ -115,9 +115,9 @@ Com o provedor simulado, local e sem chave, o curso inteiro custa **zero**: use 
 
 No curso inteiro, isso dá cerca de US$ 0,80 na OpenAI, US$ 1,25 na Anthropic e US$ 5,35 na DeepSeek em pico. Fora do pico, a DeepSeek custa a metade.
 
-Como a estimativa foi feita: por módulo, até 100 chamadas ao modelo barato e 10 ao modelo forte (o dobro no módulo 7), vezes o custo de uma chamada. Na OpenAI e na DeepSeek, esse custo foi **medido em 03/12/2026**, pelo gateway, com uma chamada por modelo: o mesmo pedido (de 724 a 960 tokens de entrada, conforme o provedor) e uma resposta de cerca de 350 palavras. Com uma chamada só, e com o raciocínio variando de uma chamada para outra, leia os valores como ordem de grandeza. Na Anthropic não houve medição: o valor vem do preço de tabela, com 1.000 tokens de entrada e 500 de saída. O total por módulo continua uma estimativa, porque as pastas das aulas 2.3 a 6.5 ainda não existem.
+Como a estimativa foi feita: por módulo, até 100 requisições ao modelo barato e 10 ao modelo forte (o dobro no módulo 7), vezes o custo de uma requisição. Na OpenAI e na DeepSeek, esse custo foi **medido em 03/12/2026**, pelo gateway, com uma requisição por modelo: o mesmo pedido (de 724 a 960 tokens de entrada, conforme o provedor) e uma resposta de cerca de 350 palavras. Com uma requisição só, e com o raciocínio variando de uma requisição para outra, leia os valores como ordem de grandeza. Na Anthropic não houve medição: o valor vem do preço de tabela, com 1.000 tokens de entrada e 500 de saída. O total por módulo continua uma estimativa, porque as pastas das aulas 2.3 a 6.5 ainda não existem.
 
-| Modelo | Tokens de entrada | Tokens de saída | Custo da chamada |
+| Modelo | Tokens de entrada | Tokens de saída | Custo da requisição |
 |---|---|---|---|
 | `gpt-6-luna` | 724 | 694 (100 de raciocínio) | US$ 0,0004 |
 | `gpt-6.1-sol` | 724 | 554 (34 de raciocínio) | US$ 0,0070 |
@@ -126,9 +126,9 @@ Como a estimativa foi feita: por módulo, até 100 chamadas ao modelo barato e 1
 | `claude-haiku-5-5` | não medido | não medido | US$ 0,00035, pelo preço de tabela |
 | `claude-opus-5-5` | não medido | não medido | US$ 0,0140, pelo preço de tabela |
 
-O custo da chamada é o que o gateway calculou, com os tokens informados pelo provedor e a tabela de preços do LiteLLM. A fatura do provedor pode diferir. A medição da DeepSeek foi feita fora do pico e o gateway já aplicou a metade do preço; o valor no pico é o dobro, pela tabela.
+O custo da requisição é o que o gateway calculou, com os tokens informados pelo provedor e a tabela de preços do LiteLLM. A fatura do provedor pode diferir. A medição da DeepSeek foi feita fora do pico e o gateway já aplicou a metade do preço; o valor no pico é o dobro, pela tabela.
 
-**Atenção à DeepSeek:** os dois modelos raciocinam por padrão, e os tokens de raciocínio contam como saída. A chamada ao `deepseek-v4-pro` gerou 11.951 tokens de saída para uma resposta de 380 palavras, e o limite de 1.500 tokens pedido na chamada (`max_completion_tokens`) não segurou esse número. Por isso a coluna da DeepSeek é a mais alta, mesmo com o menor preço por token entre os modelos fortes.
+**Atenção à DeepSeek:** os dois modelos raciocinam por padrão, e os tokens de raciocínio contam como saída. A requisição ao `deepseek-v4-pro` gerou 11.951 tokens de saída para uma resposta de 380 palavras, e o limite de 1.500 tokens pedido na requisição (`max_completion_tokens`) não segurou esse número. Por isso a coluna da DeepSeek é a mais alta, mesmo com o menor preço por token entre os modelos fortes.
 
 Respostas longas, raciocínio do modelo ou laços de agente custam mais. Defina um limite de gasto na conta do provedor.
 

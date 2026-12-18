@@ -1,0 +1,4 @@
+# Estado no fim da aula 2.4: o mesmo da 2.3. Esta aula só faz requisições ao gateway.
+name: acme-ai-gateway
+include:
+  - ../2.3-anatomia-do-config/compose.yaml

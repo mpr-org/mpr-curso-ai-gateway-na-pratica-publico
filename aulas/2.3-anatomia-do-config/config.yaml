@@ -24,7 +24,7 @@ model_list:
 router_settings:
   routing_strategy: simple-shuffle        # o padrão
 
-# 3. LiteLLM: o comportamento de cada chamada.
+# 3. LiteLLM: o comportamento de cada requisição.
 litellm_settings:
   drop_params: true                       # tira o parâmetro que o provedor não aceita
 

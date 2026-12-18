@@ -29,7 +29,7 @@ A primeira subida constrói a imagem da página e baixa os pacotes Python, com v
 ## Usar
 
 1. Abra <http://localhost:8501> e faça uma pergunta. Com o simulado, a resposta é sempre o mesmo texto.
-2. Abra a Admin UI em <http://localhost:4000/ui/> e vá em **Logs**. A chamada aparece com o time `atendimento`, a chave `atendimento-assistente`, o modelo, os tokens e o custo. O preço do simulado é inventado, definido no `config.yaml`.
+2. Abra a Admin UI em <http://localhost:4000/ui/> e vá em **Logs**. A requisição aparece com o time `atendimento`, a chave `atendimento-assistente`, o modelo, os tokens e o custo. O preço do simulado é inventado, definido no `config.yaml`.
 
 O gateway não guarda o texto da conversa nos logs por padrão. O que aparece é quem chamou, o quê e quanto.
 

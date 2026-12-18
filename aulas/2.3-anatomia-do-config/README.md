@@ -18,7 +18,7 @@ O `config.yaml` tem quatro blocos. O LiteLLM lê cinco seções principais; a qu
 |---|---|---|
 | `model_list` | os nomes que a aplicação pede e o modelo que responde por cada um | os dois nomes da Acme, no simulado |
 | `router_settings` | como escolher entre os destinos de um mesmo nome | a estratégia padrão, `simple-shuffle` |
-| `litellm_settings` | o comportamento de cada chamada | `drop_params`: tira o parâmetro que o provedor não aceita |
+| `litellm_settings` | o comportamento de cada requisição | `drop_params`: tira o parâmetro que o provedor não aceita |
 | `general_settings` | o próprio gateway | a master key, lida do ambiente |
 | `environment_variables` | variáveis de ambiente definidas no próprio arquivo | não usada nesta aula: os segredos ficam no `.env` |
 
@@ -52,7 +52,7 @@ Se o laboratório da aula 2.2 estiver no ar, o Compose recria só o gateway, ago
 ## Ver os modelos
 
 Abra <http://localhost:4000/ui/>, entre como na [aula 2.2](../2.2-subir-o-gateway/README.md#entrar-na-admin-ui)
-e vá em **Models + Endpoints**. Aparecem `atendimento-rapido` e `pesquisa-forte`. A primeira chamada fica
+e vá em **Models + Endpoints**. Aparecem `atendimento-rapido` e `pesquisa-forte`. A primeira requisição fica
 para a aula seguinte.
 
 ## Mudou o config.yaml?
