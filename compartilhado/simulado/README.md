@@ -36,7 +36,7 @@ Dentro da rede do compose, o endereço é `http://simulado:8000/v1`. Nenhuma por
 | `GET /health` | `{"status": "ok", "nome": "..."}`. Usada pelo healthcheck e fora do log |
 | outro caminho com `GET` ou `POST` | 404 |
 
-## Como uma chamada de chat é atendida
+## Como uma requisição de chat é atendida
 
 1. **Valida o pedido.** Se o corpo não for um JSON com `messages` utilizável (e, se houver `tools`, funções utilizáveis), responde 400.
 2. **Registra o texto recebido**, se `SIMULADO_REGISTRAR_TEXTO=1`.
@@ -47,8 +47,8 @@ Dentro da rede do compose, o endereço é `http://simulado:8000/v1`. Nenhuma por
 
 Duas consequências dessa ordem:
 
-- As taxas de erro se somam. Com `SIMULADO_TAXA_429=0.2` e `SIMULADO_TAXA_500=0.3`, cerca de metade das chamadas falha.
-- O sorteio de timeout é separado. Depois da espera, a chamada ainda pode terminar em sucesso ou erro. Os erros, inclusive o 503, também só saem depois da latência.
+- As taxas de erro se somam. Com `SIMULADO_TAXA_429=0.2` e `SIMULADO_TAXA_500=0.3`, cerca de metade das requisições falha.
+- O sorteio de timeout é separado. Depois da espera, a requisição ainda pode terminar em sucesso ou erro. Os erros, inclusive o 503, também só saem depois da latência.
 
 ## Respostas
 
@@ -130,11 +130,11 @@ Defina no `.env`. Sem a variável (ou com ela vazia), vale o padrão.
 | `SIMULADO_LATENCIA_MS` | 200 | espera antes de responder o chat |
 | `SIMULADO_TAXA_500` | 0 | fração de erros 500, de 0 a 1 |
 | `SIMULADO_TAXA_429` | 0 | fração de erros 429, de 0 a 1 |
-| `SIMULADO_INDISPONIVEL` | 0 | `1` responde 503 a toda chamada de chat |
+| `SIMULADO_INDISPONIVEL` | 0 | `1` responde 503 a toda requisição de chat |
 | `SIMULADO_PORTA` | 8000 | porta em que escuta (só para testes fora do Docker) |
 | `SIMULADO_REGISTRAR_TEXTO` | 0 | `1` escreve no log o texto recebido |
-| `SIMULADO_TIMEOUT_TAXA` | 0 | fração de chamadas, de 0 a 1, que demoram `SIMULADO_TIMEOUT_MS` antes de responder |
-| `SIMULADO_TIMEOUT_MS` | 60000 | quanto essas chamadas esperam, em ms (use mais que o timeout do cliente) |
+| `SIMULADO_TIMEOUT_TAXA` | 0 | fração de requisições, de 0 a 1, que demoram `SIMULADO_TIMEOUT_MS` antes de responder |
+| `SIMULADO_TIMEOUT_MS` | 60000 | quanto essas requisições esperam, em ms (use mais que o timeout do cliente) |
 | `SIMULADO_USAGE_SEMPRE` | 0 | `1` manda o uso de tokens em todo streaming, mesmo sem `include_usage` |
 
 Um valor numérico inválido ou fora do intervalo impede o servidor de subir, e o log diz qual variável corrigir.
@@ -157,12 +157,12 @@ O Compose recria só o contêiner que mudou, sem rebuild. A primeira linha do lo
 | Cenário | Configuração | O que o simulado faz |
 |---|---|---|
 | Caminho normal | padrões | responde 200 depois de 200 ms |
-| Provedor lento | `SIMULADO_LATENCIA_MS=3000` | toda chamada de chat demora 3 s |
-| Limite de uso | `SIMULADO_TAXA_429=0.3` | cerca de 30% das chamadas recebem 429 |
-| Instabilidade | `SIMULADO_TAXA_500=0.3` | cerca de 30% das chamadas recebem 500 |
+| Provedor lento | `SIMULADO_LATENCIA_MS=3000` | toda requisição de chat demora 3 s |
+| Limite de uso | `SIMULADO_TAXA_429=0.3` | cerca de 30% das requisições recebem 429 |
+| Instabilidade | `SIMULADO_TAXA_500=0.3` | cerca de 30% das requisições recebem 500 |
 | Indisponível, mas no ar | `SIMULADO_INDISPONIVEL=1` | todo chat recebe 503 |
 | Queda de verdade | `docker compose stop simulado` | a conexão falha |
-| Timeout | `SIMULADO_TIMEOUT_TAXA=0.2` | cerca de 20% das chamadas esperam mais 60 s |
+| Timeout | `SIMULADO_TIMEOUT_TAXA=0.2` | cerca de 20% das requisições esperam mais 60 s |
 | Reserva disponível | falha no `simulado`, `simulado-b` nos padrões | serve de destino para um fallback configurado no gateway |
 | Dado que saiu do gateway | `SIMULADO_REGISTRAR_TEXTO=1` | escreve no log o texto como chegou |
 | Uso em streaming | `SIMULADO_USAGE_SEMPRE=1` | manda `usage` em todo streaming |
@@ -177,13 +177,13 @@ docker compose start simulado
 ## Logs
 
 - A primeira linha mostra os valores em uso.
-- Cada chamada gera uma linha com o nome do simulado, a rota e o status. O healthcheck não aparece.
+- Cada requisição gera uma linha com o nome do simulado, a rota e o status. O healthcheck não aparece.
 
 Se o cliente desistir antes da resposta (timeout menor que a latência), o log pode mostrar `simulado: o cliente desistiu antes da resposta` depois de uma linha com `200` (o status é registrado antes do envio, então o `200` não garante que a resposta chegou, e sem streaming o aviso às vezes nem aparece).
 
 ## Quem atendeu
 
-Toda resposta do simulado traz o cabeçalho `x-simulado-nome`, com o nome do provedor (`SIMULADO_NOME`). Numa chamada de chat, o gateway repassa esse cabeçalho com o prefixo `llm_provider-`. Serve para ver qual simulado respondeu, por exemplo num fallback.
+Toda resposta do simulado traz o cabeçalho `x-simulado-nome`, com o nome do provedor (`SIMULADO_NOME`). Numa requisição de chat, o gateway repassa esse cabeçalho com o prefixo `llm_provider-`. Serve para ver qual simulado respondeu, por exemplo num fallback.
 
 Com o modelo `atendimento-rapido` do [exemplo de config.yaml](#no-configyaml-do-gateway) configurado, rode na pasta da aula:
 
@@ -248,7 +248,7 @@ O simulado é um **fake**, um tipo de *test double*: uma implementação de verd
 
 ## Aviso: flags de mock do LiteLLM não funcionam no proxy
 
-`mock_testing_fallbacks`, `mock_testing_context_fallbacks` e `mock_testing_content_policy_fallbacks` são descartados pelo proxy desde a v1.85.0 e não têm efeito na 1.108.21, a versão do curso. Só valem em chamadas diretas ao `litellm.Router`, no SDK. A documentação manda testar o fallback provocando um erro real do provedor, que é o que o simulado faz ([reliability](https://docs.litellm.ai/docs/proxy/reliability), [notas da 1.85.0](https://docs.litellm.ai/release_notes/v1.85.0/v1-85-0)). Guias de terceiros ainda ensinam esses flags pelo proxy: não siga.
+`mock_testing_fallbacks`, `mock_testing_context_fallbacks` e `mock_testing_content_policy_fallbacks` são descartados pelo proxy desde a v1.85.0 e não têm efeito na 1.108.21, a versão do curso. Só valem em requisições diretas ao `litellm.Router`, no SDK. A documentação manda testar o fallback provocando um erro real do provedor, que é o que o simulado faz ([reliability](https://docs.litellm.ai/docs/proxy/reliability), [notas da 1.85.0](https://docs.litellm.ai/release_notes/v1.85.0/v1-85-0)). Guias de terceiros ainda ensinam esses flags pelo proxy: não siga.
 
 Não confirmado na 1.108.21: `mock_timeout` e `mock_response` pelo proxy.
 

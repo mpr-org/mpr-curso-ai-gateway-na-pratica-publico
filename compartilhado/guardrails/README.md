@@ -33,7 +33,7 @@ guardrails:
 
 A saída com streaming só é barrada porque a classe define `streaming_buffer_until_moderated = True` (veja [streaming](#streaming-na-saída)).
 
-`default_on: true` é obrigatório. Sem ele, o guardrail só roda quando o cliente o pede no corpo da chamada (`should_run_guardrail`).
+`default_on: true` é obrigatório. Sem ele, o guardrail só roda quando o cliente o pede no corpo da requisição (`should_run_guardrail`).
 
 ## Como decide
 
@@ -57,7 +57,7 @@ raise GuardrailRaisedException(
 )
 ```
 
-O exemplo dos docs levanta `Exception` genérica. Medido na 1.108.21: a `Exception` volta **500** (`internal_server_error`), parece falha do gateway, dispara alerta de 5xx e faz SDKs repetirem a chamada. A `GuardrailRaisedException` volta **400** (`invalid_request_error`) com o motivo. Não use `HTTPException` do FastAPI: acopla o guardrail à camada web. `blocked_content=True` porque o guardrail chegou a um veredito.
+O exemplo dos docs levanta `Exception` genérica. Medido na 1.108.21: a `Exception` volta **500** (`internal_server_error`), parece falha do gateway, dispara alerta de 5xx e faz SDKs repetirem a requisição. A `GuardrailRaisedException` volta **400** (`invalid_request_error`) com o motivo. Não use `HTTPException` do FastAPI: acopla o guardrail à camada web. `blocked_content=True` porque o guardrail chegou a um veredito.
 
 ## O que foi comprovado
 
@@ -66,7 +66,7 @@ Em teste de ponta a ponta, na 1.108.21, com o simulado como provedor:
 - 16 variações de "Aurora" (caixa, acento, largura total, invisíveis, homóglifos, separadores, leet, dentro de palavra) voltam 400 e não chegam ao provedor; prompt normal volta 200.
 - O motivo está no log; o texto do prompt, não.
 - Chave de outro time é bloqueada sem pedir o guardrail.
-- O **cliente** não desliga: `guardrails: []`, outro nome, `disable_global_guardrails` e `opted_out_global_guardrails` no corpo da chamada continuam voltando 400.
+- O **cliente** não desliga: `guardrails: []`, outro nome, `disable_global_guardrails` e `opted_out_global_guardrails` no corpo da requisição continuam voltando 400.
 - `/v1/responses` e `/v1/messages` (com o termo só no `system`) são bloqueados.
 - Saída: a resposta do provedor com "Aurora" é bloqueada (400), com e sem streaming; um stream normal continua voltando 200 e termina em `[DONE]`.
 - Normal passa em `/v1/chat/completions`, `/v1/responses` e `/v1/messages` (as duas últimas com `use_chat_completions_api: true` no modelo, porque o simulado só fala chat completions).
@@ -97,7 +97,7 @@ O buffer não acrescenta tempo ao stream inteiro (cerca de 14 ms a mais). O que 
 
 - A documentação trata guardrail **por chave ou por time** como recurso pago. No código, `disable_global_guardrails`, `guardrails` e `policies` estão em `LiteLLM_ManagementEndpoint_MetadataFields_Premium` (`proxy/_types.py`) e `set_object_metadata_field` chama `premium_user_check`.
 - **Medido na 1.108.21 aberta:** o **admin** (master key) grava `disable_global_guardrails` e `opted_out_global_guardrails` numa chave, e `disable_global_guardrails` num time, com status 200 (em `/key/generate`, `/team/new`, `/key/update` e `/team/update`), e o guardrail **deixa de rodar**. `guardrails: []` gravado numa chave não desliga. Trate o desligamento por admin como controle de admin, não de segurança, e não dependa da licença para impedi-lo.
-- `get_disable_global_guardrail` lê só a metadata do admin, nunca o corpo da chamada: é por isso que o cliente não desliga.
+- `get_disable_global_guardrail` lê só a metadata do admin, nunca o corpo da requisição: é por isso que o cliente não desliga.
 - Integrações prontas (Presidio, Lakera v2, Bedrock, content filter, `llm_as_a_judge`): nenhuma checagem de licença nos módulos da 1.108.21. O serviço externo (Lakera, Bedrock) pode cobrar à parte.
 - O Presidio do curso também vale para todos, com `default_on: true`. Por time é recurso pago pela documentação.
 
@@ -117,11 +117,11 @@ Falsos positivos conhecidos, medidos: "aurora boreal" e uma pessoa chamada Auror
 
 ## Comparação: juiz LLM
 
-O `llm_as_a_judge` do LiteLLM também detecta intenção, não só palavra. Custa **uma chamada extra** ao modelo por requisição, avalia só a **última mensagem do usuário** (`get_last_user_message`) e **não funciona com o simulado**. Por isso fica só como comparação, sem demonstração.
+O `llm_as_a_judge` do LiteLLM também detecta intenção, não só palavra. Custa **uma requisição extra** ao modelo a cada requisição, avalia só a **última mensagem do usuário** (`get_last_user_message`) e **não funciona com o simulado**. Por isso fica só como comparação, sem demonstração.
 
 ## Custo
 
-O guardrail não faz chamada de API: o custo em dinheiro é zero e o custo real é CPU. O juiz LLM, ao contrário, dobra as chamadas ao modelo.
+O guardrail não faz requisição de API: o custo em dinheiro é zero e o custo real é CPU. O juiz LLM, ao contrário, dobra as requisições ao modelo.
 
 Medido (macOS, Docker Desktop, melhor de 5 rodadas; compare entre si, não com outra máquina):
 
@@ -133,9 +133,9 @@ Medido (macOS, Docker Desktop, melhor de 5 rodadas; compare entre si, não com o
 | 200 KB | 118 ms |
 | 1 KB com disfarces (`A u r o r a`) | 0,72 ms |
 
-O custo cresce com o tamanho (cerca de 0,6 ms por KB). `apply_guardrail` é `async`, mas o trabalho é de CPU e bloquearia o laço de eventos: um contexto de 200 KB seguraria o gateway por uns 120 ms. Por isso o guardrail usa `decidir_em_fatias()`: textos acima de 16.000 caracteres são avaliados em fatias (com 256 de sobreposição, para o termo que cai no corte) e o controle volta ao laço entre elas. Medido com um texto de 200 KB: a maior pausa do laço caiu de 74 ms (texto inteiro) para 19 ms. O tempo total é parecido; o ganho é que as outras chamadas do gateway não esperam.
+O custo cresce com o tamanho (cerca de 0,6 ms por KB). `apply_guardrail` é `async`, mas o trabalho é de CPU e bloquearia o laço de eventos: um contexto de 200 KB seguraria o gateway por uns 120 ms. Por isso o guardrail usa `decidir_em_fatias()`: textos acima de 16.000 caracteres são avaliados em fatias (com 256 de sobreposição, para o termo que cai no corte) e o controle volta ao laço entre elas. Medido com um texto de 200 KB: a maior pausa do laço caiu de 74 ms (texto inteiro) para 19 ms. O tempo total é parecido; o ganho é que as outras requisições do gateway não esperam.
 
-De ponta a ponta (40 chamadas sequenciais, simulado sem latência, prompt de 60 caracteres, com e sem o guardrail): mediana 32,8 ms contra 31,4 ms; média 34,0 ms contra 32,2 ms (outra rodada: 28,7 contra 26,3 ms). A diferença fica dentro do ruído da máquina; use a tabela acima como medida do custo do guardrail. O custo do streaming com buffer está em [streaming](#streaming-na-saída).
+De ponta a ponta (40 requisições sequenciais, simulado sem latência, prompt de 60 caracteres, com e sem o guardrail): mediana 32,8 ms contra 31,4 ms; média 34,0 ms contra 32,2 ms (outra rodada: 28,7 contra 26,3 ms). A diferença fica dentro do ruído da máquina; use a tabela acima como medida do custo do guardrail. O custo do streaming com buffer está em [streaming](#streaming-na-saída).
 
 ## Fontes
 

@@ -819,7 +819,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "Chamadas feitas a cada deployment. id = 8 primeiros caracteres do model_id. O filtro api_base!=\"\" tira o 429 do rpm_limit, que não chega a um deployment.",
+      "description": "Requisições feitas a cada deployment. id = 8 primeiros caracteres do model_id. O filtro api_base!=\"\" tira o 429 do rpm_limit, que não chega a um deployment.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -904,7 +904,7 @@
           "range": true
         }
       ],
-      "title": "Tráfego por api_base e model_id (chamadas/s)",
+      "title": "Tráfego por api_base e model_id (requisições/s)",
       "type": "timeseries",
       "id": 8
     },
@@ -998,14 +998,14 @@
           "range": true
         }
       ],
-      "title": "Falhas de chamada por api_base e status (chamadas/s)",
+      "title": "Falhas de requisição por api_base e status (requisições/s)",
       "type": "timeseries",
       "id": 9
     },
     {
       "type": "state-timeline",
-      "title": "Estado dos deployments (série atualizada pelas chamadas)",
-      "description": "litellm_deployment_state: 0 saudável, 1 parcial, 2 fora. Aqui entra só a série cujo litellm_model_name é o modelo chamado (a mesma dos contadores de chamadas): na 1.108.21 ela vai a 1 em falha e volta a 0 em sucesso. O cooldown grava o 2 em outra série (painel ao lado).",
+      "title": "Estado dos deployments (série atualizada pelas requisições)",
+      "description": "litellm_deployment_state: 0 saudável, 1 parcial, 2 fora. Aqui entra só a série cujo litellm_model_name é o modelo chamado (a mesma dos contadores de requisições): na 1.108.21 ela vai a 1 em falha e volta a 0 em sucesso. O cooldown grava o 2 em outra série (painel ao lado).",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1096,7 +1096,7 @@
     {
       "type": "state-timeline",
       "title": "Marca de cooldown (série extra; pode ficar presa em \"fora\")",
-      "description": "Na 1.108.21 o cooldown grava uma SEGUNDA série para o mesmo model_id, com litellm_model_name = nome do grupo, em 2. As chamadas seguintes atualizam a outra série, então esta pode continuar em 2 mesmo com o deployment já de volta. Leia como \"houve cooldown\", não como o estado atual. Sem dados = nenhum cooldown desde a partida do gateway. Se o nome do grupo for igual ao do modelo, as duas séries são uma só e este painel fica vazio.",
+      "description": "Na 1.108.21 o cooldown grava uma SEGUNDA série para o mesmo model_id, com litellm_model_name = nome do grupo, em 2. As requisições seguintes atualizam a outra série, então esta pode continuar em 2 mesmo com o deployment já de volta. Leia como \"houve cooldown\", não como o estado atual. Sem dados = nenhum cooldown desde a partida do gateway. Se o nome do grupo for igual ao do modelo, as duas séries são uma só e este painel fica vazio.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -1633,7 +1633,7 @@
           "range": true
         }
       ],
-      "title": "Sucessos por api_base (chamadas/s)",
+      "title": "Sucessos por api_base (requisições/s)",
       "type": "timeseries",
       "id": 17
     },
@@ -1642,7 +1642,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "Sucessos / chamadas ao deployment. Sem chamadas na janela não há ponto.",
+      "description": "Sucessos / requisições ao deployment. Sem requisições na janela não há ponto.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -2174,7 +2174,7 @@
         "type": "prometheus",
         "uid": "prometheus"
       },
-      "description": "A métrica só existe em chamadas com streaming (STREAM=1 no k6).",
+      "description": "A métrica só existe em requisições com streaming (STREAM=1 no k6).",
       "fieldConfig": {
         "defaults": {
           "color": {

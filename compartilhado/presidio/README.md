@@ -1,6 +1,6 @@
 # Presidio com reconhecedor de CPF
 
-Mascara dados pessoais antes de a chamada sair do gateway. O LiteLLM chama o analisador do Presidio, que acha os dados; o anonimizador troca cada um por um marcador (`<PERSON>`, `<EMAIL_ADDRESS>`, `<BR_CPF>`). Entra no laboratório na aula 5.2.
+Mascara dados pessoais antes de a requisição sair do gateway. O LiteLLM chama o analisador do Presidio, que acha os dados; o anonimizador troca cada um por um marcador (`<PERSON>`, `<EMAIL_ADDRESS>`, `<BR_CPF>`). Entra no laboratório na aula 5.2.
 
 Este não é um projeto oficial do LiteLLM nem do Presidio.
 
@@ -40,7 +40,7 @@ Cada um foi comprovado em teste. Nenhum é bug: é o limite de um reconhecedor p
 | Separado por espaços | `123 456 789 09` | a regex só aceita ponto/traço ou nada |
 | Pontuação mista | `123.456.789 09` | idem |
 | Por extenso | "um dois três quatro…" | padrão de texto, sem dígitos |
-| Quebrado em duas mensagens | metade em cada mensagem | cada chamada é analisada separada |
+| Quebrado em duas mensagens | metade em cada mensagem | cada requisição é analisada separada |
 | Fora do alcance do NLP | nome sem contexto, apelido | o NER erra; o Presidio reconhece padrões, não contexto |
 
 O contrário também acontece (falso positivo): o modelo em português marca a sigla "CPF" como `<PERSON>` em frases como "meu CPF é …". O texto chega ao provedor como "meu `<PERSON>` é `<BR_CPF>`". O dado continua protegido, mas o significado se perde.

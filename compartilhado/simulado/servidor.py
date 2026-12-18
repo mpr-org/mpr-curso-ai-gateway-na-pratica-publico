@@ -7,10 +7,10 @@ Só usa a biblioteca padrão. O comportamento vem de variáveis de ambiente:
   SIMULADO_LATENCIA_MS   espera antes de responder
   SIMULADO_TAXA_500      fração de 0 a 1 de respostas com erro 500
   SIMULADO_TAXA_429      fração de 0 a 1 de respostas com erro 429
-  SIMULADO_INDISPONIVEL  1 para responder 503 a todas as chamadas
+  SIMULADO_INDISPONIVEL  1 para responder 503 a todas as requisições
   SIMULADO_REGISTRAR_TEXTO  1 para escrever no log o texto recebido
-  SIMULADO_TIMEOUT_TAXA  fração de 0 a 1 de chamadas que demoram além do timeout
-  SIMULADO_TIMEOUT_MS    quanto essas chamadas esperam antes de responder
+  SIMULADO_TIMEOUT_TAXA  fração de 0 a 1 de requisições que demoram além do timeout
+  SIMULADO_TIMEOUT_MS    quanto essas requisições esperam antes de responder
   SIMULADO_USAGE_SEMPRE  1 para mandar o uso de tokens em todo streaming
 
 Toda resposta traz o cabeçalho x-simulado-nome, para ver quem atendeu.
@@ -264,7 +264,7 @@ class Provedor(BaseHTTPRequestHandler):
         self.wfile.flush()
 
     def log_message(self, formato, *args):
-        # Uma linha por chamada; o healthcheck não aparece.
+        # Uma linha por requisição; o healthcheck não aparece.
         if "/health" not in self.path:
             print(f"{NOME} {formato % args}", flush=True)
 

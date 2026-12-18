@@ -232,7 +232,7 @@ docker compose run --rm -T -e CHAVE -e TAXA=3 -e DURACAO=2m -e STREAM=1 \
 | fallbacks | `litellm_deployment_successful_fallbacks_total` | rótulos `requested_model`, `fallback_model`, `exception_status` e `exception_class` |
 | 429 por chave e time | `litellm_proxy_failed_requests_metric_total{exception_status="429",route="/v1/chat/completions"}` | sem o filtro de `route`, entram falhas de outras rotas, como o `/metrics/` |
 | TTFT | `litellm_llm_api_time_to_first_token_metric_bucket` | só em streaming; não tem `api_base` |
-| latência | `litellm_request_total_latency_metric_bucket`, `litellm_llm_api_latency_metric_bucket` | total no gateway e chamada ao provedor |
+| latência | `litellm_request_total_latency_metric_bucket`, `litellm_llm_api_latency_metric_bucket` | total no gateway e requisição ao provedor |
 | gasto e tokens | `litellm_spend_metric_total`, `litellm_total_tokens_metric_total` | não têm `model_group` nem `api_base`; use `requested_model` |
 | orçamento do time | `litellm_remaining_team_budget_metric`, `litellm_team_max_budget_metric` | rótulos `team` e `team_alias` |
 
@@ -300,7 +300,7 @@ O preço da escolha: o Jaeger [só dá suporte à versão minor mais recente](ht
 
 O [Collector](../otel/collector.yaml) limita a própria memória com o processador `memory_limiter`: sob pressão, ele recusa dados em vez de crescer.
 
-A raiz é o span `Received Proxy Server Request`. Os filhos mostram as etapas do gateway, como `auth`, `proxy_pre_call` e `router`. O span `self` com `call_type` `make_openai_chat_completion_request` é a chamada ao provedor.
+A raiz é o span `Received Proxy Server Request`. Os filhos mostram as etapas do gateway, como `auth`, `proxy_pre_call` e `router`. O span `self` com `call_type` `make_openai_chat_completion_request` é a requisição ao provedor.
 
 ### Como ler um trace de fallback
 
@@ -352,7 +352,7 @@ O Prometheus guarda 2 dias ou 512 MB, o Jaeger guarda em memória e não há alt
 
 ## Limites e armadilhas
 
-- **Série extra no cooldown:** o `litellm_deployment_state` ganha uma segunda série para o mesmo `model_id`, com `litellm_model_name` igual ao nome do grupo e valor 2. Ela pode ficar presa nesse valor: leia como "houve cooldown", não como o estado atual. A série atualizada pelas chamadas tem o nome do modelo (`simulado`).
+- **Série extra no cooldown:** o `litellm_deployment_state` ganha uma segunda série para o mesmo `model_id`, com `litellm_model_name` igual ao nome do grupo e valor 2. Ela pode ficar presa nesse valor: leia como "houve cooldown", não como o estado atual. A série atualizada pelas requisições tem o nome do modelo (`simulado`).
 - **Séries nascem no primeiro evento:** antes do primeiro 429 ou fallback, a consulta volta vazia, não zero. Nas suas consultas, `or vector(0)` resolve quando fizer sentido.
 - **`/metrics/` com a barra final:** sem ela o gateway responde 307. Sem chave, responde 401.
 - **Versão do Jaeger:** fixada na 2.20.0, sem suporte do projeto, para o Grafana continuar funcionando (veja [Traces](#traces)). Não ligue a opção `jaegerEnableGrpcEndpoint`.
@@ -481,7 +481,7 @@ Cada teste repetido três vezes; os valores se repetiram.
 | Pedidos aceitos com `rpm_limit: 10`, 60 seguidos | 10 | 20 | 21 a 40 | 10 |
 | Gasto final num orçamento que cabe 10 pedidos, em sequência | 100% | 200% | 230 a 250% | 100% |
 | Pedidos aceitos logo depois de bloquear a chave (de 40) | 0 | 22 a 24 | 4 a 33 | 0 |
-| Chamadas ao destino que falha antes do cooldown | 5 | 10 | 12 a 17 | 7 a 8 |
+| Requisições ao destino que falha antes do cooldown | 5 | 10 | 12 a 17 | 7 a 8 |
 
 Sem Redis, cada worker guarda os próprios contadores e o próprio cache de chaves ([`parallel_request_limiter_v3.py`](https://github.com/BerriAI/litellm/blob/v1.108.21/litellm/proxy/hooks/parallel_request_limiter_v3.py), [`cooldown_cache.py`](https://github.com/BerriAI/litellm/blob/v1.108.21/litellm/router_utils/cooldown_cache.py)). Com 20 pedidos em paralelo, só 1 a 4 passaram no orçamento de 10 (gasto de 10% a 40%), com qualquer número de workers; a causa não foi investigada. O bloqueio de chave sem Redis passou a valer em todos os workers em até 65 s.
 
