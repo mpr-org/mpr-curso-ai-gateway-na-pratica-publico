@@ -62,9 +62,16 @@ sed -n 's/^LITELLM_MASTER_KEY=//p' ../../.env | tr -d '\r\n' | clip.exe
 
 ## Parar
 
+Para tudo e mantém o banco:
+
 ```bash
-docker compose down      # para tudo e mantém o banco
-docker compose down -v   # para tudo e apaga o banco
+docker compose down
+```
+
+Para tudo e apaga o banco:
+
+```bash
+docker compose down -v
 ```
 
 ## Erros comuns

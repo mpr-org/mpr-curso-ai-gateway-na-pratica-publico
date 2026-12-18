@@ -83,9 +83,16 @@ inventado no `config.yaml` da aula 2.3.
 
 ## Parar
 
+Para tudo e mantém o banco:
+
 ```bash
-docker compose down      # para tudo e mantém o banco
-docker compose down -v   # para tudo e apaga o banco
+docker compose down
+```
+
+Para tudo e apaga o banco:
+
+```bash
+docker compose down -v
 ```
 
 ## Erros comuns

@@ -6,10 +6,10 @@ Por padrão a taxa é constante, com o executor [constant-arrival-rate](https://
 
 ## Como usar
 
-Com o laboratório no ar, rode na pasta da aula:
+Com o laboratório no ar, rode na pasta da aula, com a chave virtual do time no lugar de `sk-...`:
 
 ```bash
-export CHAVE=sk-...   # chave virtual do time
+export CHAVE=sk-...
 docker compose run --rm -T -e CHAVE -e TAXA=5 -e DURACAO=60s carga
 ```
 
