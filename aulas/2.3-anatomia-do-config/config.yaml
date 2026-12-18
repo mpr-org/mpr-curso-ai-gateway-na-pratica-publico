@@ -1,0 +1,33 @@
+# O primeiro config.yaml da Acme, em quatro blocos.
+# Funciona sem nenhuma chave: os dois nomes vão para o provedor simulado.
+
+# 1. Lista de modelos: o nome que a aplicação pede e o modelo que responde.
+model_list:
+  - model_name: atendimento-rapido        # o nome que a aplicação pede
+    litellm_params:
+      model: openai/simulado              # o modelo que responde (formato da OpenAI)
+      api_base: http://simulado:8000/v1
+      api_key: sem-chave                  # o simulado não confere chave
+    model_info:                           # preço inventado, para o custo aparecer
+      input_cost_per_token: 0.00001
+      output_cost_per_token: 0.00003
+  - model_name: pesquisa-forte
+    litellm_params:
+      model: openai/simulado
+      api_base: http://simulado:8000/v1
+      api_key: sem-chave
+    model_info:
+      input_cost_per_token: 0.00002
+      output_cost_per_token: 0.00006
+
+# 2. Roteador: como escolher entre os destinos de um mesmo nome.
+router_settings:
+  routing_strategy: simple-shuffle        # o padrão
+
+# 3. LiteLLM: o comportamento de cada chamada.
+litellm_settings:
+  drop_params: true                       # tira o parâmetro que o provedor não aceita
+
+# 4. Gerais: o próprio gateway.
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY   # lida do ambiente, nunca escrita aqui

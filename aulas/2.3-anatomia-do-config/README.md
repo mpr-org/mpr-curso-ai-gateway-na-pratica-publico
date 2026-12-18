@@ -1,0 +1,73 @@
+# Aula 2.3 · Anatomia do config.yaml
+
+Estado no fim da aula: o gateway lê o primeiro `config.yaml` da Acme. Os dois nomes de modelo,
+`atendimento-rapido` e `pesquisa-forte`, vão para o provedor simulado. A aula funciona sem nenhuma
+chave de provedor.
+
+| Arquivo | O que faz |
+|---|---|
+| `config.yaml` | a configuração do gateway, em quatro blocos |
+| `override.yaml` | monta o `config.yaml` no gateway |
+| `compose.yaml` | inclui os blocos compartilhados e o `override.yaml` |
+
+## Os quatro blocos
+
+| Bloco | O que decide | Neste arquivo |
+|---|---|---|
+| `model_list` | os nomes que a aplicação pede e o modelo que responde por cada um | os dois nomes da Acme, no simulado |
+| `router_settings` | como escolher entre os destinos de um mesmo nome | a estratégia padrão, `simple-shuffle` |
+| `litellm_settings` | o comportamento de cada chamada | `drop_params`: tira o parâmetro que o provedor não aceita |
+| `general_settings` | o próprio gateway | a master key, lida do ambiente |
+
+O nome que a aplicação pede (`model_name`) não é o nome do modelo no provedor (`model`). A
+aplicação só conhece `atendimento-rapido`; quem responde por ele é decidido aqui.
+
+O preço em `model_info` é inventado: serve só para o custo aparecer na Admin UI.
+
+`os.environ/LITELLM_MASTER_KEY` manda o gateway ler o valor da variável de ambiente. O segredo
+fica no `.env`, nunca no `config.yaml`.
+
+Nomes das seções e das opções conferidos no LiteLLM 1.108.21. Referência:
+[configuração do proxy](https://docs.litellm.ai/docs/proxy/configs) e
+[todas as opções](https://docs.litellm.ai/docs/proxy/config_settings).
+
+## Subir
+
+Antes, faça a [aula 2.1](../2.1-preparar-o-ambiente/README.md): é ela que cria o `.env`. A partir
+da raiz do repositório:
+
+```bash
+cd aulas/2.3-anatomia-do-config
+docker compose up -d --wait
+```
+
+Se o laboratório da aula 2.2 estiver no ar, o Compose recria só o gateway, agora lendo o
+`config.yaml`. O banco continua o mesmo.
+
+## Ver os modelos
+
+Abra <http://localhost:4000/ui/>, entre como na [aula 2.2](../2.2-subir-o-gateway/README.md#entrar-na-admin-ui)
+e vá em **Models**. Aparecem `atendimento-rapido` e `pesquisa-forte`. A primeira chamada fica
+para a aula seguinte.
+
+## Mudou o config.yaml?
+
+O gateway lê o arquivo só ao iniciar. Depois de editar, recrie o gateway:
+
+```bash
+docker compose up -d --force-recreate litellm
+```
+
+## Parar
+
+```bash
+docker compose down      # para tudo e mantém o banco
+docker compose down -v   # para tudo e apaga o banco
+```
+
+## Erros comuns
+
+**`container acme-ai-gateway-litellm-1 exited (1)`** e, em `docker compose logs litellm`,
+**`yaml.parser.ParserError`**. O `config.yaml` tem um erro de indentação: um espaço a mais ou a
+menos muda o bloco. O erro diz a linha (`line 7`); confira os espaços nela e na anterior (dois
+por nível, sem tabulação) e recrie o gateway.
