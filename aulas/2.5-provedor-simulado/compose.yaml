@@ -1,0 +1,5 @@
+# Estado no fim da aula 2.5: o mesmo da 2.3. A latência e o erro do simulado
+# mudam só no .env, e a aula termina com o .env de volta ao padrão.
+name: acme-ai-gateway
+include:
+  - ../2.3-anatomia-do-config/compose.yaml

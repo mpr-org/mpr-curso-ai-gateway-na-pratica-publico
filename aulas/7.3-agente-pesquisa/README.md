@@ -49,7 +49,7 @@ A saída tem três partes:
 ```
 
 1. O gateway já filtra a lista: o time nem vê o envio de e-mail.
-2. O agente usa a busca. Com o simulado, o "modelo" pede sempre a primeira ferramenta, com a pergunta inteira como consulta ([roteiro](../../compartilhado/simulado/README.md#chamada-de-ferramentas)).
+2. O agente usa a busca. Com o simulado, o "modelo" pede sempre a primeira ferramenta, com a pergunta inteira como consulta ([roteiro](../../compartilhado/simulado/README.md#ferramentas-tool-calling)).
 3. Mesmo chamando pelo nome, o gateway recusa. No protocolo MCP, a recusa de uma ferramenta volta como resultado com erro (`isError`), com a mensagem do gateway.
 
 ## Conferir que o pedido não passou do gateway

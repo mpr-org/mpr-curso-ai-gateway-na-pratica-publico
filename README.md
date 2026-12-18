@@ -50,8 +50,10 @@ Se preferir fazer à mão, rode `cp .env.example .env` (só se o arquivo ainda n
 echo "LITELLM_MASTER_KEY=sk-$(openssl rand -hex 32)"
 echo "LITELLM_SALT_KEY=$(openssl rand -hex 32)"
 echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
-echo "GRAFANA_ADMIN_PASSWORD=$(openssl rand -hex 24)"   # só para a observabilidade
+echo "GRAFANA_ADMIN_PASSWORD=$(openssl rand -hex 24)"
 ```
+
+A última linha só é usada pela observabilidade.
 
 Para copiar a chave mestra sem mostrá-la na tela (no macOS):
 

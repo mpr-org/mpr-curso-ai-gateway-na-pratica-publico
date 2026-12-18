@@ -1,0 +1,169 @@
+# config.yaml.example — o config.yaml completo da Acme, só para LER.
+#
+# Isto é um mapa, não a configuração da aula: os valores são fictícios
+# (example.com, chaves lidas do ambiente) e o arquivo não sobe sozinho.
+# O config.yaml da aula é o pequeno, na mesma pasta.
+#
+# Como ler:
+#   - As CINCO seções principais estão ativas, cada uma com as chaves mais usadas.
+#   - As seções OPCIONAIS estão comentadas ("# "), cada uma com exemplo preenchido.
+#     Para usar uma, tire o "# " do começo das linhas dela.
+#   - Segredo nunca é escrito aqui: use  os.environ/NOME  e ponha o valor no .env.
+#   - Marcas: [pago] pede licença Enterprise; [aula X.Y] a aula que mostra o uso.
+
+# ---------------------------------------------------------------------------
+# 1. model_list — os nomes que a aplicação pede e quem responde por cada um.
+# ---------------------------------------------------------------------------
+model_list:
+  # Dois destinos sob o mesmo nome: o roteador (seção 2) escolhe entre eles.
+  - model_name: atendimento-rapido          # o nome que a aplicação pede
+    litellm_params:
+      model: openai/simulado                # o modelo real; "openai/" = formato da OpenAI
+      api_base: http://simulado:8000/v1
+      api_key: sem-chave                    # o simulado não confere chave
+      rpm: 100                              # limite de requisições por minuto deste destino
+      tpm: 100000                           # limite de tokens por minuto deste destino
+      timeout: 30                           # segundos até desistir deste destino
+    model_info:                             # dados para o custo aparecer na Admin UI
+      input_cost_per_token: 0.00001         # preço inventado
+      output_cost_per_token: 0.00003
+
+  - model_name: pesquisa-forte
+    litellm_params:
+      model: openai/gpt-exemplo             # um provedor de verdade, nome fictício
+      api_key: os.environ/OPENAI_API_KEY    # a chave vem do .env
+      # litellm_credential_name: credencial-openai-acme   # ou uma credencial reutilizável (ver credential_list)
+    model_info:
+      input_cost_per_token: 0.00002
+      output_cost_per_token: 0.00006
+
+# ---------------------------------------------------------------------------
+# 2. router_settings — como escolher entre os destinos de um mesmo nome.
+# ---------------------------------------------------------------------------
+router_settings:
+  routing_strategy: simple-shuffle          # o padrão; outros: least-busy, usage-based-routing, latency-based-routing
+  num_retries: 2                            # tentativas extras antes de falhar
+  timeout: 30                               # segundos por tentativa
+  allowed_fails: 3                          # depois de mais de 3 falhas...
+  cooldown_time: 30                         # ...o destino descansa 30 s
+  enable_pre_call_checks: true              # confere limite de contexto antes de chamar
+  fallbacks:                                # se pesquisa-forte falhar, tenta atendimento-rapido
+    - pesquisa-forte: [atendimento-rapido]
+  # redis_host: os.environ/REDIS_HOST       # só com mais de um worker: o estado do roteador é compartilhado
+  # redis_port: os.environ/REDIS_PORT
+  # redis_password: os.environ/REDIS_PASSWORD
+
+# ---------------------------------------------------------------------------
+# 3. litellm_settings — o comportamento de cada requisição.
+# ---------------------------------------------------------------------------
+litellm_settings:
+  drop_params: true                         # tira o parâmetro que o provedor não aceita
+  request_timeout: 60                       # segundos, para qualquer requisição
+  # num_retries: 2                          # igual ao do router_settings; use em um lugar só
+  cache: true                               # guarda a resposta de requisições repetidas
+  cache_params:
+    type: local                             # em memória; "redis" pede host, port e password
+    ttl: 600                                # segundos que a resposta fica guardada
+  callbacks: ["prometheus"]                 # métricas em /metrics   [aula 6.3]
+  # success_callback: ["langfuse"]          # traços no Langfuse; pede LANGFUSE_* no ambiente
+  # failure_callback: ["langfuse"]
+  turn_off_message_logging: false           # true = não grava o texto das mensagens nos logs
+
+# ---------------------------------------------------------------------------
+# 4. general_settings — o próprio gateway: chave mestra, banco, limites.
+# ---------------------------------------------------------------------------
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY   # lida do ambiente, nunca escrita aqui
+  database_url: os.environ/DATABASE_URL       # Postgres: chaves virtuais, gastos, Admin UI
+  store_model_in_db: true                     # modelos criados na Admin UI ficam no banco
+  # max_parallel_requests: 100                # teto de requisições simultâneas
+
+# ---------------------------------------------------------------------------
+# 5. environment_variables — variáveis de ambiente definidas no próprio arquivo.
+#    Prefira o .env; use aqui só valores que NÃO são segredo.
+# ---------------------------------------------------------------------------
+environment_variables:
+  LANGFUSE_HOST: https://langfuse.example.com
+  OTEL_SERVICE_NAME: acme-ai-gateway
+
+# ===========================================================================
+# SEÇÕES OPCIONAIS — comentadas. Tire o "# " para usar.
+# ===========================================================================
+
+# include — divide o config.yaml em vários arquivos.
+# include:
+#   - modelos.yaml
+#   - guardrails.yaml
+
+# guardrails — segurança e moderação das mensagens.   [aulas 5.x]
+# guardrails:
+#   - guardrail_name: presidio-cpf            # o nome que policies e chaves citam
+#     litellm_params:
+#       guardrail: presidio                   # o provedor do guardrail
+#       mode: pre_call                        # pre_call | post_call | during_call | logging_only
+#       default_on: true                      # vale para toda requisição
+#       pii_entities_config:                  # o que fazer com cada tipo de dado pessoal
+#         EMAIL_ADDRESS: MASK                 # MASK troca por um marcador; BLOCK recusa a requisição
+#         PHONE_NUMBER: MASK
+#       # exige PRESIDIO_ANALYZER_API_BASE e PRESIDIO_ANONYMIZER_API_BASE no ambiente
+#   - guardrail_name: aurora-bloqueio         # guardrail escrito por nós (aula 5.3)
+#     litellm_params:
+#       guardrail: aurora.GuardrailAurora
+#       mode: [pre_call, post_call]
+#       default_on: true
+
+# mcp_servers — servidores MCP expostos pelo gateway.   [aula 7.3]
+# mcp_servers:
+#   ferramentas_acme:                         # sem hífen no nome: com hífen o gateway não sobe
+#     url: http://ferramentas:8000/mcp
+#     transport: http                         # http | sse | stdio
+#     description: Ferramentas fictícias da Acme
+#     auth_type: bearer_token                 # none | api_key | bearer_token | basic | oauth2
+#     auth_value: os.environ/MCP_BEARER_TOKEN
+
+# vector_store_registry — bases vetoriais para busca (RAG) pelo gateway.
+# vector_store_registry:
+#   - vector_store_name: base-conhecimento-acme
+#     litellm_params:
+#       vector_store_id: KB-EXEMPLO-0001      # o id da base no provedor
+#       custom_llm_provider: bedrock          # quem hospeda a base
+#       vector_store_description: Base de conhecimento fictícia da Acme
+
+# credential_list — credenciais reutilizadas por vários modelos.
+# credential_list:
+#   - credential_name: credencial-openai-acme   # o modelo cita este nome em litellm_credential_name
+#     credential_values:
+#       api_key: os.environ/OPENAI_API_KEY
+#       api_base: https://api.openai.com/v1
+#     credential_info:
+#       description: Credencial da Acme para a OpenAI
+#       custom_llm_provider: openai
+
+# callback_settings — ajustes dos callbacks da seção litellm_settings.   [aula 6.3]
+# (o destino dos traços OpenTelemetry vem do ambiente: OTEL_EXPORTER e OTEL_ENDPOINT)
+# callback_settings:
+#   otel:
+#     attributes:
+#       exclude_list: [gen_ai.framework]      # tira este rótulo das métricas (ou include_list, nunca os dois)
+
+# policies e policy_attachments — quais guardrails valem para quem.   [pago]
+# policies:
+#   base-acme:
+#     guardrails:
+#       add: [presidio-cpf]
+#   time-financeiro:
+#     description: Política do time financeiro
+#     inherit: base-acme                      # herda a política base e soma a sua
+#     guardrails:
+#       add: [aurora-bloqueio]
+# policy_attachments:
+#   - policy: base-acme
+#     scope: "*"                              # todas as requisições
+#   - policy: time-financeiro
+#     teams: [financeiro]                     # só o time financeiro
+
+# worker_registry — instâncias sob um Global Control Plane.   [pago]
+# worker_registry:
+#   - worker_id: gateway-sp
+#     name: Gateway São Paulo
+#     url: https://gateway-sp.example.com

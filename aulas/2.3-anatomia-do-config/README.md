@@ -7,6 +7,7 @@ chave de provedor.
 | Arquivo | O que faz |
 |---|---|
 | `config.yaml` | a configuração do gateway, em quatro blocos |
+| `config.yaml.example` | o mapa completo, só para ler: as cinco seções com as opções mais usadas e as opcionais comentadas, com exemplos fictícios |
 | `override.yaml` | monta o `config.yaml` no gateway |
 | `compose.yaml` | inclui os blocos compartilhados e o `override.yaml` |
 
@@ -30,7 +31,8 @@ O preço em `model_info` é inventado: serve só para o custo aparecer na Admin 
 `os.environ/LITELLM_MASTER_KEY` manda o gateway ler o valor da variável de ambiente. O segredo
 fica no `.env`, nunca no `config.yaml`.
 
-Há ainda seções opcionais, que o curso usa só quando precisa: `include`, `guardrails`, `mcp_servers`, `vector_store_registry`, `credential_list`, `callback_settings`, `policies` e `policy_attachments`.
+Há ainda seções opcionais, que o curso usa só quando precisa: `include`, `guardrails`, `mcp_servers`, `vector_store_registry`, `credential_list`, `callback_settings`, `policies` e `policy_attachments`. O `config.yaml.example`, nesta pasta, mostra cada uma preenchida com
+valores fictícios; ele não sobe sozinho e não é lido pelo gateway.
 
 Nomes das seções e das opções conferidos no LiteLLM 1.108.21. Referência:
 [configuração do proxy](https://docs.litellm.ai/docs/proxy/configs) e
@@ -65,9 +67,16 @@ docker compose up -d --force-recreate litellm
 
 ## Parar
 
+Para tudo e mantém o banco:
+
 ```bash
-docker compose down      # para tudo e mantém o banco
-docker compose down -v   # para tudo e apaga o banco
+docker compose down
+```
+
+Para tudo e apaga o banco:
+
+```bash
+docker compose down -v
 ```
 
 ## Erros comuns

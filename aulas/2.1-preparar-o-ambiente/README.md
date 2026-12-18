@@ -66,11 +66,16 @@ Se o script mostrar o nome de um contêiner, pare-o:
 docker stop <nome>
 ```
 
-Se for outro programa, descubra qual e feche-o:
+Se for outro programa, descubra qual e feche-o. No macOS:
 
 ```bash
-lsof -nP -iTCP:4000 -sTCP:LISTEN   # macOS
-sudo ss -ltnp 'sport = :4000'      # Linux
+lsof -nP -iTCP:4000 -sTCP:LISTEN
+```
+
+No Linux:
+
+```bash
+sudo ss -ltnp 'sport = :4000'
 ```
 
 O laboratório usa outras portas mais adiante: 3000 e 9090 (a partir da aula 3.2), 16686 (a partir da 6.3) e 8501 (a partir da 7.2). O `verificar-ambiente.sh` não confere essas quatro: se uma estiver ocupada, use os mesmos comandos com o número dela.

@@ -83,9 +83,16 @@ docker compose --profile observabilidade up -d --wait
 
 Sem o `--profile observabilidade`, nada deste perfil sobe. No `down` vale o mesmo: use o perfil, senão estes serviços ficam no ar ([perfis do Compose](https://docs.docker.com/compose/how-tos/profiles/)).
 
+Para tudo e mantém os volumes:
+
 ```bash
-docker compose --profile observabilidade down      # para tudo e mantém os volumes
-docker compose --profile observabilidade down -v   # apaga também o banco, as métricas e a chave de leitura
+docker compose --profile observabilidade down
+```
+
+Para tudo e apaga também o banco, as métricas e a chave de leitura:
+
+```bash
+docker compose --profile observabilidade down -v
 ```
 
 **O primeiro `up` baixa da internet** as imagens, o plugin [Infinity](https://github.com/grafana/grafana-infinity-datasource) do Grafana (versão 4.1.8, conferido por um [SHA-256 fixo no repositório](baixar_plugin.py); o Grafana não baixa plugin nenhum) e o [painel do k6](https://grafana.com/grafana/dashboards/19665) (revisão 3, com SHA-256 fixo). Se só o painel do k6 não puder ser baixado, o laboratório sobe sem ele. A subida sem o plugin não foi testada.
@@ -209,10 +216,10 @@ O topo do painel de operação tem uma linha de visão geral:
 
 ### Dados para os painéis
 
-Sem tráfego, os painéis ficam vazios. Use o [gerador de carga](../carga/README.md):
+Sem tráfego, os painéis ficam vazios. Use o [gerador de carga](../carga/README.md), com a chave virtual do time no lugar de `sk-...`:
 
 ```bash
-export CHAVE=sk-...   # chave virtual do time
+export CHAVE=sk-...
 docker compose run --rm -T -e CHAVE -e TAXA=3 -e DURACAO=2m -e STREAM=1 \
   -e K6_OUT=experimental-prometheus-rw carga
 ```

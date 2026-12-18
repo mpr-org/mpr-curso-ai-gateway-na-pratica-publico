@@ -2,7 +2,7 @@
 
 Um servidor pequeno ([servidor.py](servidor.py)), escrito em Python só com a biblioteca padrão, que responde como a API da OpenAI em `/v1/chat/completions`, com e sem streaming. Com ele você exercita o gateway sem chave, sem custo e com falhas provocadas quando quiser.
 
-Sem ferramentas no pedido, a resposta é sempre a mesma. Com ferramentas, ele segue um [roteiro fixo](#chamada-de-ferramentas). A contagem de tokens é aproximada (uma palavra, um token). Ele **não mede qualidade de resposta**.
+Sem ferramentas no pedido, a resposta é sempre a mesma. Com ferramentas, ele segue um [roteiro fixo](#ferramentas-tool-calling). A contagem de tokens é aproximada (uma palavra, um token). Ele **não mede qualidade de resposta**.
 
 ## Arquitetura
 
@@ -88,7 +88,7 @@ A resposta vem como eventos SSE (`text/event-stream`), com objetos `chat.complet
 4. um pedaço com `usage` e `choices` vazio, só se o pedido trouxer `stream_options.include_usage` ou se `SIMULADO_USAGE_SEMPRE=1`;
 5. `data: [DONE]`.
 
-### Chamada de ferramentas
+### Ferramentas (tool calling)
 
 Com `tools` no pedido, o simulado faz o papel de um modelo que usa ferramentas ([tool calling](https://developers.openai.com/api/docs/guides/function-calling)), com um roteiro fixo:
 
