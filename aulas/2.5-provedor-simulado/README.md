@@ -81,7 +81,7 @@ tentativa; o `500` é o caso em que as três falharam. Com 80% de erro no simula
 das requisições chega ao cliente como `500` (0,8 × 0,8 × 0,8 ≈ 0,51). As tentativas automáticas são
 assunto da aula 3.3.
 
-O sorteio é feito a cada requisição: se as seis passarem (ou falharem), rode o laço de novo.
+O sorteio é feito a cada requisição: se as seis passarem (ou falharem), rode o loop de novo.
 
 ## Ver na Admin UI
 
