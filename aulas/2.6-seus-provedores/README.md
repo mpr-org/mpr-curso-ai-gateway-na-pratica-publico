@@ -29,7 +29,82 @@ O gateway calcula o custo com a tabela de preços dele. O `gpt-6.3-astra` é mai
 1.108.21 e não está nessa tabela: por isso o bloco dele traz o preço em `model_info`.
 As chaves ficam no `.env` (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `DEEPSEEK_API_KEY`); o
 `config.yaml` só diz de qual variável ler (`os.environ/...`). As aulas 2.7 a 2.9 mostram como
-criar cada chave.
+criar cada chave; os resumos da OpenAI, da Anthropic e da DeepSeek estão em [Criar a chave](#criar-a-chave).
+
+## Criar a chave
+
+Crie a chave com limite de gasto (na DeepSeek, o limite é o saldo) e cole no `.env`. Depois siga [Ligar um provedor](#ligar-um-provedor).
+
+**OpenAI (aula 2.7)**, na [plataforma de API](https://platform.openai.com):
+
+- A assinatura do ChatGPT não inclui a API: o uso da API é cobrado à parte
+  ([fonte](https://help.openai.com/en/articles/6950777)). O crédito é pré-pago, a partir de US$ 5, e
+  a recarga automática vem ligada: desligue-a se não quiser compras automáticas
+  ([fonte](https://help.openai.com/en/articles/8264644)).
+- Crie um projeto só para o curso. Nas configurações, escolha o projeto e abra **Limits** para
+  definir o **Monthly spend limit**. Sozinho, ele só avisa; para bloquear as requisições ao atingir
+  o valor, ligue **Enforce a hard limit**. O bloqueio não é instantâneo: o gasto pode passar um
+  pouco do valor ([fonte](https://help.openai.com/en/articles/9186755)).
+- Dentro do projeto, em **API Keys**, crie a chave com a permissão **Restricted** e deixe só
+  **Model capabilities** em **Request** e **List models** em **Read**; o resto fica em **None**
+  ([chave restrita](https://help.openai.com/en/articles/9186755),
+  [nomes das permissões](https://developers.openai.com/api/docs/guides/rbac)).
+- No `.env`, na raiz do repositório: `OPENAI_API_KEY=` seguido da chave. O `.env` está no
+  `.gitignore`.
+
+**Anthropic (aula 2.8)**, no [Claude Console](https://platform.claude.com):
+
+- A API é cobrada à parte da assinatura do Claude
+  ([fonte](https://support.claude.com/en/articles/9876003)). O plano Pro não inclui crédito de API;
+  Max, Ultra e Team incluem um crédito mensal, que só vale depois de vincular a assinatura a uma
+  organização do Console ([fonte](https://support.claude.com/en/articles/17154008)). O crédito é
+  pré-pago, a partir de US$ 5, comprado em **Billing** > **Buy credits**, e vence um ano depois da
+  compra
+  ([fonte](https://support.claude.com/en/articles/8977456),
+  [compra mínima](https://platform.claude.com/docs/en/about-claude/pricing)). Se não quiser compras
+  automáticas, não ligue **Set up auto-reload**.
+- Crie um workspace só para o curso: em **Workspaces**, **Create workspace**. Depois, em
+  **Spend limits**, escolha o workspace e defina o limite mensal dele. O limite do workspace fica
+  abaixo do limite da organização
+  ([workspaces](https://support.claude.com/en/articles/9796807),
+  [limites](https://platform.claude.com/docs/en/api/rate-limits)).
+- Em **API keys**, **Create key**: em **Linked account**, o seu usuário; em **Scope**, o workspace
+  do curso. A chave só acessa esse workspace e gasta dentro do limite dele. Em **Expires**, dê um
+  prazo de validade: ele não muda depois de criada. A chave aparece uma vez só. A Anthropic não tem
+  chave com permissões restritas como a da OpenAI: o que limita a chave é o workspace e o prazo
+  ([chaves de API](https://platform.claude.com/docs/en/manage-claude/api-keys)).
+- No `.env`: `ANTHROPIC_API_KEY=` seguido da chave.
+- Os dois modelos, `claude-haiku-5-5` e `claude-opus-5-5`, estão na tabela de preços da 1.108.21:
+  o bloco da Anthropic não precisa de `model_info`.
+
+**DeepSeek (aula 2.9)**, na [plataforma da DeepSeek](https://platform.deepseek.com):
+
+- O crédito é pré-pago, comprado na página [Top up](https://platform.deepseek.com/top_up). Sem
+  saldo, a DeepSeek suspende o serviço
+  ([termos da plataforma, item 6](https://cdn.deepseek.com/policies/en-US/deepseek-open-platform-terms-of-service.html))
+  e a API responde `402 Insufficient Balance`
+  ([códigos de erro](https://api-docs.deepseek.com/quick_start/error_codes)).
+- A documentação não traz limite de gasto, permissões nem prazo de validade por chave: o que
+  limita o gasto é o saldo. Recarregue só o que pretende gastar no curso.
+- Crie a chave na página [API keys](https://platform.deepseek.com/api_keys). No `.env`:
+  `DEEPSEEK_API_KEY=` seguido da chave.
+- Os dois modelos, `deepseek-flash` e `deepseek-v4-pro`, estão na tabela de preços da 1.108.21,
+  com o preço de pico e o de fora do pico: o bloco da DeepSeek não precisa de `model_info`, e o
+  gateway escolhe o preço pela hora da requisição.
+- No horário de pico o preço dobra: em Brasília, das 22h à 1h de domingo a quinta e das 3h às 7h
+  de segunda a sexta. A DeepSeek publica o horário em UTC: das 1h às 4h e das 6h às 10h, de segunda
+  a sexta. Nos feriados chineses vale o preço fora do pico o dia todo, mas a tabela do gateway não
+  conhece esses feriados: nesses dias, o custo mostrado é o dobro do cobrado
+  ([preços](https://api-docs.deepseek.com/quick_start/pricing), consultados em 19/12/2026).
+- Os dois modelos raciocinam por padrão, e o raciocínio conta como tokens de saída
+  ([modo de raciocínio](https://api-docs.deepseek.com/guides/thinking_mode/)). Com `max_tokens`
+  baixo, a resposta pode voltar com `content` vazio: o raciocínio gastou os tokens. A requisição
+  deste README não define limite.
+- A política de privacidade da DeepSeek (atualizada em 10/02/2026, consultada em 19/12/2026) diz
+  que os dados pessoais são coletados, processados e guardados na China
+  ([política de privacidade](https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html)).
+  Não mande dado pessoal real nas requisições do curso; o Módulo 5 mostra como barrar isso no
+  gateway. Este curso não dá orientação jurídica.
 
 ## Subir
 
@@ -47,7 +122,7 @@ Como veio, sem nenhum bloco ativo, tudo responde pelo simulado.
 
 1. Confira que a chave do provedor está no `.env` (por exemplo, `OPENAI_API_KEY=` seguido da chave).
 2. No `config.yaml`, tire o comentário do bloco desse provedor **nos dois grupos**: apague só o `#` e o espaço
-   depois dele, em todas as linhas do bloco (cinco; no bloco da OpenAI em `pesquisa-forte`, oito,
+   depois dele, em todas as linhas do bloco (cinco; no bloco da OpenAI em `pesquisa-forte`, nove,
    porque ele traz o preço); os dois espaços antes do `#` ficam. No VS Code, selecione as linhas e use o comando **Toggle Line Comment** (`Cmd+/` no macOS, `Ctrl+/`
    no Linux e no Windows). A linha do título, `# OpenAI (OPENAI_API_KEY)`,
    continua comentada.
@@ -92,7 +167,10 @@ curl -s http://localhost:4000/v1/chat/completions \
     "messages": [{"role": "user", "content": "Qual o prazo do pedido 123?"}]}'
 ```
 
-A aplicação pede `atendimento-rapido`, e o campo `model` da resposta devolve esse mesmo nome. Quem
+A aplicação pede `atendimento-rapido`, e o campo `model` da resposta devolve esse mesmo nome.
+Com o bloco da Anthropic ativo, a requisição não muda: ela continua no formato da OpenAI, e o
+gateway traduz para a API da Anthropic
+([Anthropic no LiteLLM](https://docs.litellm.ai/docs/providers/anthropic)). Quem
 respondeu de fato aparece no cabeçalho `x-litellm-model-name`.
 
 ## Quem respondeu
@@ -213,10 +291,11 @@ curl -s "http://localhost:4000/health?model=atendimento-rapido" -H "Authorizatio
   sed 's/\\"/"/g' | grep -o '[A-Za-z]*Exception - [^\\]*' | cut -c1-110 | sort -u
 ```
 
-Saída de exemplo, com uma chave vencida da OpenAI e uma chave inválida da Anthropic:
+Saída de exemplo, com uma chave vencida da OpenAI e chaves inválidas da Anthropic e da DeepSeek:
 
 ```text
 AnthropicException - {"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}
+DeepseekException - Authentication Fails, Your api key: ****abcd is invalid (request_id: 124400bb-48b5-4d9f-8f
 OpenAIException - Your API key has expired. Create a new API key to continue.
 ```
 

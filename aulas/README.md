@@ -3,7 +3,8 @@
 Cada pasta tem o estado completo do laboratório no fim da aula. Use sempre a `main`.
 
 - **própria:** a aula muda arquivos do laboratório.
-- **herda X.Y:** a aula não muda o estado; o `compose.yaml` dela inclui o da aula X.Y. As aulas 2.7 a 2.9 só preenchem a chave no `.env` e tiram o comentário de um bloco que já existe no `config.yaml` da 2.6.
+- **herda X.Y:** a aula não muda o estado; o `compose.yaml` dela inclui o da aula X.Y.
+- **na X.Y:** a aula não tem pasta própria; você trabalha na pasta da aula X.Y. As aulas 2.7 a 2.9 só preenchem a chave no `.env` e tiram o comentário de um bloco que já existe no `config.yaml` da 2.6.
 - **script:** não sobe contêiner.
 
 | Aula | Pasta | Tipo | O que muda | Situação |
@@ -15,9 +16,9 @@ Cada pasta tem o estado completo do laboratório no fim da aula. Use sempre a `m
 | 2.5 Provedor simulado | [`2.5-provedor-simulado`](2.5-provedor-simulado/) | herda 2.3 | latência e erro no `.env` | pronta |
 | 2.6 Seus provedores | [`2.6-seus-provedores`](2.6-seus-provedores/) | própria | grupos de modelo por provedor | pronta |
 | 2.6 Exercício (resposta) | [`2.6-exercicio-resposta`](2.6-exercicio-resposta/) | própria | um terceiro grupo, `resumo-padrao` | pronta |
-| 2.7 Chave da OpenAI | `2.7-chave-da-openai` | herda 2.6 | a chave no `.env` e o bloco do provedor no `config.yaml` da 2.6 | planejada |
-| 2.8 Chave da Anthropic | `2.8-chave-da-anthropic` | herda 2.6 | a chave no `.env` e o bloco do provedor no `config.yaml` da 2.6 | planejada |
-| 2.9 Chave da DeepSeek | `2.9-chave-da-deepseek` | herda 2.6 | a chave no `.env` e o bloco do provedor no `config.yaml` da 2.6 | planejada |
+| 2.7 Chave da OpenAI | [`2.6-seus-provedores`](2.6-seus-provedores/README.md#criar-a-chave) | na 2.6 | a chave no `.env` e o bloco da OpenAI no `config.yaml` da 2.6 | pronta |
+| 2.8 Chave da Anthropic | [`2.6-seus-provedores`](2.6-seus-provedores/README.md#criar-a-chave) | na 2.6 | a chave no `.env` e o bloco da Anthropic no `config.yaml` da 2.6 | pronta |
+| 2.9 Chave da DeepSeek | [`2.6-seus-provedores`](2.6-seus-provedores/README.md#criar-a-chave) | na 2.6 | a chave no `.env` e o bloco da DeepSeek no `config.yaml` da 2.6 | pronta |
 | 3.1 Grupos e aliases de modelos | `3.1-grupos-e-aliases` | própria | grupos e aliases | planejada |
 | 3.2 Estratégias de roteamento | `3.2-estrategias-de-roteamento` | própria | estratégia do roteador, Prometheus e Grafana (bloco pronto em [`compartilhado/observabilidade`](../compartilhado/observabilidade/)) | planejada |
 | 3.3 Timeout e retry | `3.3-timeout-e-retry` | própria | timeout e tentativas | planejada |

@@ -132,15 +132,15 @@ O custo da requisição é o que o gateway calculou, com os tokens informados pe
 
 **Atenção à DeepSeek:** os dois modelos raciocinam por padrão, e os tokens de raciocínio contam como saída. A requisição ao `deepseek-v4-pro` gerou 11.951 tokens de saída para uma resposta de 380 palavras, e o limite de 1.500 tokens pedido na requisição (`max_completion_tokens`) não segurou esse número. Por isso a coluna da DeepSeek é a mais alta, mesmo com o menor preço por token entre os modelos fortes.
 
-Respostas longas, raciocínio do modelo ou laços de agente custam mais. Defina um limite de gasto na conta do provedor.
+Respostas longas, raciocínio do modelo ou loops de agente custam mais. Defina um limite de gasto na conta do provedor. Na OpenAI, o limite só avisa, a menos que você ligue **Enforce a hard limit** ([fonte](https://help.openai.com/en/articles/9186755)).
 
-O que você paga de fato é a **recarga mínima** da conta: na Anthropic, US$ 5 ([fonte](https://platform.claude.com/docs/en/about-claude/pricing)); na OpenAI e na DeepSeek, confira no painel.
+O que você paga de fato é a **recarga mínima** da conta: na Anthropic, US$ 5 ([fonte](https://platform.claude.com/docs/en/about-claude/pricing)); na OpenAI, US$ 5 ([fonte](https://help.openai.com/en/articles/8264644)); na DeepSeek, confira no painel.
 
 Preços de tabela usados, em US$ por 1 milhão de tokens (entrada / saída), conferidos em 03/12/2026:
 
 | Provedor | Barato | Forte | Fonte |
 |---|---|---|---|
-| OpenAI | `gpt-6-luna` 0,10 / 0,50 | `gpt-6.3-astra` 8,00 / 40,00 (conferido em 18/12/2026) | [preços](https://developers.openai.com/api/docs/pricing) |
+| OpenAI | `gpt-6-luna` 0,10 / 0,50 | `gpt-6.3-astra` 8,00 / 40,00 (entrada em cache 0,40; conferido em 18/12/2026) | [preços](https://developers.openai.com/api/docs/pricing) |
 | Anthropic | `claude-haiku-5-5` 0,10 / 0,50 | `claude-opus-5-5` 4,00 / 20,00 | [preços](https://platform.claude.com/docs/en/about-claude/pricing) |
 | DeepSeek (horário de pico) | `deepseek-flash` 0,30 / 1,20 | `deepseek-v4-pro` 1,32 / 3,96 | [preços](https://api-docs.deepseek.com/quick_start/pricing) |
 
