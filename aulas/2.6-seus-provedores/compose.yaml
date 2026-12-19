@@ -1,0 +1,12 @@
+# Estado no fim da aula 2.6: os dois nomes de modelo viram grupos, com o
+# simulado de reserva e um bloco por provedor no config.yaml.
+name: acme-ai-gateway
+include:
+  - path:
+      - ../../compartilhado/compose/postgres.yaml
+      - ../../compartilhado/compose/litellm.yaml
+      - override.yaml
+    project_directory: .
+    env_file: ../../.env
+  - path: ../../compartilhado/compose/simulado.yaml
+    env_file: ../../.env

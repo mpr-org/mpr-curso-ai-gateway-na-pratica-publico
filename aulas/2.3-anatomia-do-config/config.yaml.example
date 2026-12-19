@@ -146,7 +146,9 @@ environment_variables:
 #     attributes:
 #       exclude_list: [gen_ai.framework]      # tira este rótulo das métricas (ou include_list, nunca os dois)
 
-# policies e policy_attachments — quais guardrails valem para quem.   [pago]
+# policies e policy_attachments — quais guardrails valem para quem.
+# (a documentação do LiteLLM as marca como Enterprise, mas na 1.108.21 elas carregam e
+#  agem sem licença; medido com scope "*". Atribuir por time ou chave depende do banco.)
 # policies:
 #   base-acme:
 #     guardrails:

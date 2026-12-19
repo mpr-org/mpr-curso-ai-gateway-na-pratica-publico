@@ -1,0 +1,12 @@
+# Resposta do exercício da aula 2.6: um terceiro grupo, resumo-padrao, no mesmo
+# padrão dos dois que existem.
+name: acme-ai-gateway
+include:
+  - path:
+      - ../../compartilhado/compose/postgres.yaml
+      - ../../compartilhado/compose/litellm.yaml
+      - override.yaml
+    project_directory: .
+    env_file: ../../.env
+  - path: ../../compartilhado/compose/simulado.yaml
+    env_file: ../../.env
