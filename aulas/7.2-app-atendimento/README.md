@@ -1,5 +1,7 @@
 # Aula 7.2 · Aplicação do time Atendimento
 
+> **Antes de começar:** no repositório do curso, rode `git pull` na `main` para ter a versão mais atualizada.
+
 Estado no fim da aula: o gateway, o banco, o provedor simulado, o time `atendimento` com a sua chave virtual e o assistente de suporte em <http://localhost:8501>.
 
 ```text

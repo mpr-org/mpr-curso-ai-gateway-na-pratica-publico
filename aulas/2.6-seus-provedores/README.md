@@ -1,5 +1,9 @@
 # Aula 2.6 · Seus provedores: um, dois ou três
 
+> **Antes de começar:** no repositório do curso, rode `git pull` na `main` para ter a versão mais atualizada.
+> Se você já editou o `config.yaml` desta pasta e o `git pull` parar com um erro, siga
+> [Antes do git pull](#antes-do-git-pull).
+
 Estado no fim da aula: `atendimento-rapido` e `pesquisa-forte` viram **grupos**. Em cada grupo, o
 provedor simulado fica ativo como reserva e cada provedor real (OpenAI, Anthropic, DeepSeek) vem num
 bloco comentado. Você tira o comentário só do provedor de que tem chave. **Sem nenhuma chave, o
@@ -10,6 +14,29 @@ curso inteiro roda no simulado**: a aplicação pede o mesmo nome e recebe respo
 | `config.yaml` | os dois grupos: o simulado ativo e um bloco comentado por provedor |
 | `override.yaml` | monta o `config.yaml` desta pasta no gateway |
 | `compose.yaml` | inclui os blocos compartilhados e o `override.yaml` |
+
+## Antes do git pull
+
+O `config.yaml` desta pasta é o único arquivo do repositório que você edita, e as aulas 2.7 a 2.9
+usam o mesmo arquivo. Se a `main` mudar esse arquivo, o `git pull` para com
+`error: Your local changes to the following files would be overwritten by merge`. Guarde a sua
+edição, atualize e aplique a edição de novo:
+
+```bash
+git stash
+git pull
+git stash pop
+```
+
+Se o `git stash pop` mostrar `CONFLICT`, a `main` mudou justamente o trecho que você editou. Volte o
+arquivo para a versão nova e tire o comentário do seu bloco de novo, à mão. A partir desta pasta:
+
+```bash
+git restore --staged --worktree config.yaml
+git stash drop
+```
+
+Referências: [git stash](https://git-scm.com/docs/git-stash) e [git restore](https://git-scm.com/docs/git-restore).
 
 ## Os grupos
 
@@ -237,29 +264,6 @@ Pronto quando:
 Se travar, reveja a [aula 2.3](../2.3-anatomia-do-config/README.md): nome pedido e modelo real são
 coisas diferentes. A resposta está em [`2.6-exercicio-resposta`](../2.6-exercicio-resposta/); tente
 antes de abrir.
-
-## Antes do git pull
-
-O `config.yaml` desta pasta é o único arquivo do repositório que você edita, e as aulas 2.7 a 2.9
-usam o mesmo arquivo. Se a `main` mudar esse arquivo, o `git pull` para com
-`error: Your local changes to the following files would be overwritten by merge`. Guarde a sua
-edição, atualize e aplique a edição de novo:
-
-```bash
-git stash
-git pull
-git stash pop
-```
-
-Se o `git stash pop` mostrar `CONFLICT`, a `main` mudou justamente o trecho que você editou. Volte o
-arquivo para a versão nova e tire o comentário do seu bloco de novo, à mão. A partir desta pasta:
-
-```bash
-git restore --staged --worktree config.yaml
-git stash drop
-```
-
-Referências: [git stash](https://git-scm.com/docs/git-stash) e [git restore](https://git-scm.com/docs/git-restore).
 
 ## Parar
 

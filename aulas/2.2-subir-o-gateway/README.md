@@ -1,5 +1,7 @@
 # Aula 2.2 · Subir o gateway
 
+> **Antes de começar:** no repositório do curso, rode `git pull` na `main` para ter a versão mais atualizada.
+
 Estado no fim da aula, com três contêineres:
 
 | Serviço | Papel |

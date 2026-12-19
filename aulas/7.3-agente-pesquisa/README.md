@@ -1,5 +1,7 @@
 # Aula 7.3 · Agente do time Pesquisa
 
+> **Antes de começar:** no repositório do curso, rode `git pull` na `main` para ter a versão mais atualizada.
+
 Estado no fim da aula: tudo da [aula 7.2](../7.2-app-atendimento/), mais um servidor MCP com duas ferramentas fictícias, o time `pesquisa` e um agente. O time pode **buscar em documentos** e não pode **enviar e-mail**. Quem decide é o gateway.
 
 ```text

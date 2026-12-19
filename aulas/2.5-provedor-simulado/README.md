@@ -1,5 +1,7 @@
 # Aula 2.5 · Provedor simulado
 
+> **Antes de começar:** no repositório do curso, rode `git pull` na `main` para ter a versão mais atualizada.
+
 O provedor simulado responde no formato da OpenAI, sem chave e sem custo. Nesta aula você muda a
 latência e a taxa de erro dele pelo `.env` e vê o efeito no gateway, sem rebuild. A resposta é
 sempre a mesma: o simulado **não mede qualidade de resposta**. Ele serve para testar o caminho da

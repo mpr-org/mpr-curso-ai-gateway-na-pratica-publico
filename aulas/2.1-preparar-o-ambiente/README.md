@@ -1,5 +1,7 @@
 # Aula 2.1 · Preparar o ambiente
 
+> **Antes de começar:** no repositório do curso, rode `git pull` na `main` para ter a versão mais atualizada.
+
 Estado no fim da aula: máquina conferida e `.env` preenchido. Nenhum contêiner sobe nesta aula.
 
 | Script | Papel |

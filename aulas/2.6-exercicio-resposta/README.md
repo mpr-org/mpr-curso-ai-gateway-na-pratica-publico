@@ -1,5 +1,7 @@
 # Aula 2.6 · Resposta do exercício
 
+> **Antes de começar:** no repositório do curso, rode `git pull` na `main` para ter a versão mais atualizada.
+
 Tente o [exercício da aula 2.6](../2.6-seus-provedores/README.md#exercício-um-terceiro-modelo) antes
 de abrir esta pasta.
 

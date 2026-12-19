@@ -1,5 +1,7 @@
 # Aula 5.3 · Guardrail próprio
 
+> **Antes de começar:** no repositório do curso, rode `git pull` na `main` para ter a versão mais atualizada.
+
 Estado no fim da aula: o gateway com o guardrail "Aurora", que bloqueia prompts **e respostas** que citam o projeto secreto. Mesmos três contêineres da [aula 2.2](../2.2-subir-o-gateway/) (`litellm`, `postgres`, `simulado`) e um modelo `atendimento` apontando para o simulado.
 
 | Arquivo | O que faz |

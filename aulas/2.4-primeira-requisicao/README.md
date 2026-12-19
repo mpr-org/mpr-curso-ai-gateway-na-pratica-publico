@@ -1,5 +1,7 @@
 # Aula 2.4 · Primeira requisição
 
+> **Antes de começar:** no repositório do curso, rode `git pull` na `main` para ter a versão mais atualizada.
+
 A mesma pergunta chega ao gateway de dois jeitos: com `curl` e com o SDK oficial da OpenAI. Os dois
 pedem `atendimento-rapido`, o nome que a aula 2.3 criou, e quem responde é o provedor simulado.
 A aula funciona sem nenhuma chave de provedor.
@@ -102,7 +104,8 @@ saiu sem chave, porque a variável `LITELLM_MASTER_KEY` está vazia neste termin
 começa sem ela). Rode de novo o comando que lê o `.env`, na pasta da aula.
 
 **`401`** com **`Invalid API key provided.`**: a chave não é a do `.env` que o gateway leu. Leia o
-`.env` de novo; se você mudou a master key, recrie o gateway com `docker compose up -d --force-recreate litellm`.
+`.env` de novo; se você mudou a master key, recrie o gateway com `docker compose up -d --force-recreate --wait litellm`
+(o `--wait` segura o terminal uns 30 segundos, até o gateway ficar pronto).
 
 **`400`** com **`Invalid model name passed in model=...`**: o nome do modelo não está no
 `config.yaml`. Confira a grafia: `atendimento-rapido` ou `pesquisa-forte`.

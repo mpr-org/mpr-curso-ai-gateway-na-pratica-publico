@@ -1,5 +1,7 @@
 # Aula 2.3 · Anatomia do config.yaml
 
+> **Antes de começar:** no repositório do curso, rode `git pull` na `main` para ter a versão mais atualizada.
+
 Estado no fim da aula: o gateway lê o primeiro `config.yaml` da Acme. Os dois nomes de modelo,
 `atendimento-rapido` e `pesquisa-forte`, vão para o provedor simulado. A aula funciona sem nenhuma
 chave de provedor.
@@ -62,8 +64,11 @@ para a aula seguinte.
 O gateway lê o arquivo só ao iniciar. Depois de editar, recrie o gateway:
 
 ```bash
-docker compose up -d --force-recreate litellm
+docker compose up -d --force-recreate --wait litellm
 ```
+
+O `--wait` segura o terminal até o gateway ficar pronto, uns 30 segundos. Sem ele, o comando volta em
+poucos segundos e uma requisição feita nesse intervalo não mostra nada na tela.
 
 ## Parar
 
