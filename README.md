@@ -103,26 +103,26 @@ Métricas, painéis e alertas (a partir da aula 3.2) e traces no Jaeger (a parti
 
 ## Custo estimado de API
 
-Com o provedor simulado, local e sem chave, o curso inteiro custa **zero**: use só ele se não quiser nenhum teste pago. Com chaves reais, em números redondos, o curso inteiro custa **até US$ 1 na OpenAI, até US$ 2 na Anthropic e até US$ 3,50 na DeepSeek** (fora do horário de pico; no pico, até US$ 6). A estimativa detalhada, **por provedor usado**:
+Com o provedor simulado, local e sem chave, o curso inteiro custa **zero**: use só ele se não quiser nenhum teste pago. Com chaves reais, em números redondos, o curso inteiro custa **até US$ 2,50 na OpenAI, até US$ 2 na Anthropic e até US$ 3,50 na DeepSeek** (fora do horário de pico; no pico, até US$ 6). A estimativa detalhada, **por provedor usado**:
 
 | Módulo | Usa provedor real? | OpenAI | Anthropic | DeepSeek (pico) |
 |---|---|---|---|---|
 | Abertura e 1 | não | US$ 0 | US$ 0 | US$ 0 |
-| 2 · Primeiro gateway | sim | até US$ 0,12 | até US$ 0,18 | até US$ 0,77 |
-| 3 · Roteamento e resiliência | pouco (falhas e carga no simulado) | até US$ 0,12 | até US$ 0,18 | até US$ 0,77 |
-| 4 · Acesso, custo e governança | pouco (orçamento e limites no simulado) | até US$ 0,12 | até US$ 0,18 | até US$ 0,77 |
-| 5 · Segurança e dados | não obrigatório | até US$ 0,12 | até US$ 0,18 | até US$ 0,77 |
-| 6 · Observabilidade | não obrigatório | até US$ 0,12 | até US$ 0,18 | até US$ 0,77 |
-| 7 · Projeto | sim (aplicação e agente) | até US$ 0,23 | até US$ 0,35 | até US$ 1,53 |
+| 2 · Primeiro gateway | sim | até US$ 0,32 | até US$ 0,18 | até US$ 0,77 |
+| 3 · Roteamento e resiliência | pouco (falhas e carga no simulado) | até US$ 0,32 | até US$ 0,18 | até US$ 0,77 |
+| 4 · Acesso, custo e governança | pouco (orçamento e limites no simulado) | até US$ 0,32 | até US$ 0,18 | até US$ 0,77 |
+| 5 · Segurança e dados | não obrigatório | até US$ 0,32 | até US$ 0,18 | até US$ 0,77 |
+| 6 · Observabilidade | não obrigatório | até US$ 0,32 | até US$ 0,18 | até US$ 0,77 |
+| 7 · Projeto | sim (aplicação e agente) | até US$ 0,64 | até US$ 0,35 | até US$ 1,53 |
 
-No curso inteiro, isso dá cerca de US$ 0,80 na OpenAI, US$ 1,25 na Anthropic e US$ 5,35 na DeepSeek em pico. Fora do pico, a DeepSeek custa a metade.
+No curso inteiro, isso dá cerca de US$ 2,25 na OpenAI, US$ 1,25 na Anthropic e US$ 5,35 na DeepSeek em pico. Fora do pico, a DeepSeek custa a metade.
 
-Como a estimativa foi feita: por módulo, até 100 requisições ao modelo barato e 10 ao modelo forte (o dobro no módulo 7), vezes o custo de uma requisição. Na OpenAI e na DeepSeek, esse custo foi **medido em 03/12/2026**, pelo gateway, com uma requisição por modelo: o mesmo pedido (de 724 a 960 tokens de entrada, conforme o provedor) e uma resposta de cerca de 350 palavras. Com uma requisição só, e com o raciocínio variando de uma requisição para outra, leia os valores como ordem de grandeza. Na Anthropic não houve medição: o valor vem do preço de tabela, com 1.000 tokens de entrada e 500 de saída. O total por módulo continua uma estimativa, porque as pastas das aulas 2.3 a 6.5 ainda não existem.
+Como a estimativa foi feita: por módulo, até 100 requisições ao modelo barato e 10 ao modelo forte (o dobro no módulo 7), vezes o custo de uma requisição. No `gpt-6-luna` e nos dois modelos da DeepSeek, esse custo foi **medido em 03/12/2026**, pelo gateway, com uma requisição por modelo: o mesmo pedido (de 724 a 960 tokens de entrada, conforme o provedor) e uma resposta de cerca de 350 palavras. Com uma requisição só, e com o raciocínio variando de uma requisição para outra, leia os valores como ordem de grandeza. No `gpt-6.3-astra` e na Anthropic não houve medição: o valor vem do preço de tabela, com 1.000 tokens de entrada e 500 de saída. O total por módulo continua uma estimativa, porque as pastas das aulas 2.3 a 6.5 ainda não existem.
 
 | Modelo | Tokens de entrada | Tokens de saída | Custo da requisição |
 |---|---|---|---|
 | `gpt-6-luna` | 724 | 694 (100 de raciocínio) | US$ 0,0004 |
-| `gpt-6.1-sol` | 724 | 554 (34 de raciocínio) | US$ 0,0070 |
+| `gpt-6.3-astra` | não medido | não medido | US$ 0,0280, pelo preço de tabela |
 | `deepseek-flash` | 907 | 2.072 (1.301 de raciocínio) | US$ 0,0014 fora do pico; US$ 0,0028 no pico |
 | `deepseek-v4-pro` | 960 | 11.951 (11.322 de raciocínio) | US$ 0,0243 fora do pico; US$ 0,0486 no pico |
 | `claude-haiku-5-5` | não medido | não medido | US$ 0,00035, pelo preço de tabela |
@@ -140,7 +140,7 @@ Preços de tabela usados, em US$ por 1 milhão de tokens (entrada / saída), con
 
 | Provedor | Barato | Forte | Fonte |
 |---|---|---|---|
-| OpenAI | `gpt-6-luna` 0,10 / 0,50 | `gpt-6.1-sol` 2,00 / 10,00 | [preços](https://developers.openai.com/api/docs/pricing) |
+| OpenAI | `gpt-6-luna` 0,10 / 0,50 | `gpt-6.3-astra` 8,00 / 40,00 (conferido em 18/12/2026) | [preços](https://developers.openai.com/api/docs/pricing) |
 | Anthropic | `claude-haiku-5-5` 0,10 / 0,50 | `claude-opus-5-5` 4,00 / 20,00 | [preços](https://platform.claude.com/docs/en/about-claude/pricing) |
 | DeepSeek (horário de pico) | `deepseek-flash` 0,30 / 1,20 | `deepseek-v4-pro` 1,32 / 3,96 | [preços](https://api-docs.deepseek.com/quick_start/pricing) |
 
