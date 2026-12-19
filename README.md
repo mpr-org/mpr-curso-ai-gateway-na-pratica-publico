@@ -144,7 +144,7 @@ Preços de tabela usados, em US$ por 1 milhão de tokens (entrada / saída), con
 | Anthropic | `claude-haiku-5-5` 0,10 / 0,50 | `claude-opus-5-5` 4,00 / 20,00 | [preços](https://platform.claude.com/docs/en/about-claude/pricing) |
 | DeepSeek (horário de pico) | `deepseek-flash` 0,30 / 1,20 | `deepseek-v4-pro` 1,32 / 3,96 | [preços](https://api-docs.deepseek.com/quick_start/pricing) |
 
-Os modelos de cada aula serão confirmados no `config.yaml`. Na DeepSeek, o pico é das 22h à 1h e das 3h às 7h (Brasília), em dias úteis; fora dele o preço é a metade.
+Os modelos de cada aula serão confirmados no `config.yaml`. Na DeepSeek, o pico é das 22h à 1h de domingo a quinta e das 3h às 7h de segunda a sexta (Brasília); fora dele o preço é a metade. A DeepSeek publica o horário em UTC: das 1h às 4h e das 6h às 10h, de segunda a sexta, fora os feriados da China. Nos feriados chineses, o gateway mostra o dobro do que a DeepSeek cobra.
 
 ## Imagem do LiteLLM
 

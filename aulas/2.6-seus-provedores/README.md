@@ -100,6 +100,11 @@ Crie a chave com limite de gasto (na DeepSeek, o limite é o saldo) e cole no `.
   ([modo de raciocínio](https://api-docs.deepseek.com/guides/thinking_mode/)). Com `max_tokens`
   baixo, a resposta pode voltar com `content` vazio: o raciocínio gastou os tokens. A requisição
   deste README não define limite.
+- Opcional: para desligar o raciocínio, acrescente `"thinking": {"type": "disabled"}` ao corpo da
+  requisição (ou `"reasoning_effort": "none"`); o gateway repassa o campo à DeepSeek. Medido na
+  1.108.21, fora do pico, com só o bloco da DeepSeek ativo: o `deepseek-flash` caiu de
+  US$ 0,00011 a 0,00017 para US$ 0,00007 a 0,00012 por requisição, e a resposta ficou mais longa.
+  Mesmo assim, ele segue acima do `gpt-6-luna` (US$ 0,00004 a 0,00005).
 - A política de privacidade da DeepSeek (atualizada em 10/02/2026, consultada em 19/12/2026) diz
   que os dados pessoais são coletados, processados e guardados na China
   ([política de privacidade](https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html)).
