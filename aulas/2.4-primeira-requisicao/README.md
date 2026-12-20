@@ -21,6 +21,9 @@ cd aulas/2.4-primeira-requisicao
 docker compose up -d --wait
 ```
 
+Se o `cd` disser que a pasta não existe (`no such file or directory`), o terminal ainda está na
+pasta da aula anterior: volte para a raiz com `cd ../..` e repita.
+
 Se o laboratório da aula 2.3 estiver no ar, nada muda: o estado é o mesmo.
 
 ## Requisição com curl

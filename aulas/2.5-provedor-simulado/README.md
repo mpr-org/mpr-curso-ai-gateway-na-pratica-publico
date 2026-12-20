@@ -23,6 +23,9 @@ cd aulas/2.5-provedor-simulado
 docker compose up -d --wait
 ```
 
+Se o `cd` disser que a pasta não existe (`no such file or directory`), o terminal ainda está na
+pasta da aula anterior: volte para a raiz com `cd ../..` e repita.
+
 ## Medir uma requisição
 
 Leia a master key do `.env` para uma variável do terminal, sem mostrá-la na tela:

@@ -46,7 +46,7 @@ router_settings:
   timeout: 30                               # segundos por tentativa
   allowed_fails: 3                          # depois de mais de 3 falhas...
   cooldown_time: 30                         # ...o destino descansa 30 s
-  enable_pre_call_checks: true              # confere limite de contexto antes de chamar
+  enable_pre_call_checks: true              # confere limite de contexto antes da requisição
   fallbacks:                                # se pesquisa-forte falhar, tenta atendimento-rapido
     - pesquisa-forte: [atendimento-rapido]
   # redis_host: os.environ/REDIS_HOST       # só com mais de um worker: o estado do roteador é compartilhado

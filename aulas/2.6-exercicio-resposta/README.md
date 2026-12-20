@@ -27,6 +27,9 @@ LITELLM_MASTER_KEY="$(sed -n 's/^LITELLM_MASTER_KEY=//p' ../../.env | tr -d '\r\
 curl -s http://localhost:4000/v1/models -H "Authorization: Bearer $LITELLM_MASTER_KEY"
 ```
 
+Se o `cd` disser que a pasta não existe (`no such file or directory`), o terminal ainda está na
+pasta de outra aula: volte para a raiz com `cd ../..` e repita.
+
 A lista mostra `atendimento-rapido`, `pesquisa-forte` e `resumo-padrao`. Para pedir o nome novo:
 
 ```bash
