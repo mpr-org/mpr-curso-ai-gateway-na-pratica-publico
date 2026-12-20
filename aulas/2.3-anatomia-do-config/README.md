@@ -50,6 +50,9 @@ cd aulas/2.3-anatomia-do-config
 docker compose up -d --wait
 ```
 
+Se o `cd` disser que a pasta não existe (`no such file or directory`), o terminal ainda está na
+pasta da aula anterior: volte para a raiz com `cd ../..` e repita.
+
 Se o laboratório da aula 2.2 estiver no ar, o Compose recria só o gateway, agora lendo o
 `config.yaml`. O banco continua o mesmo.
 

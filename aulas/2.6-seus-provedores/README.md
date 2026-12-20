@@ -159,6 +159,9 @@ cd aulas/2.6-seus-provedores
 docker compose up -d --wait
 ```
 
+Se o `cd` disser que a pasta não existe (`no such file or directory`), o terminal ainda está na
+pasta da aula anterior: volte para a raiz com `cd ../..` e repita.
+
 Como veio, sem nenhum bloco ativo, tudo responde pelo simulado.
 
 ## Ligar um provedor
@@ -273,7 +276,7 @@ Pronto quando:
 - `atendimento-rapido` e `pesquisa-forte` continuam respondendo como antes.
 
 Se travar, reveja a [aula 2.3](../2.3-anatomia-do-config/README.md): nome pedido e modelo real são
-coisas diferentes. A resposta está em [`2.6-exercicio-resposta`](../2.6-exercicio-resposta/); tente
+coisas diferentes. A resposta está em [`aulas/2.6-exercicio-resposta`](../2.6-exercicio-resposta/); tente
 antes de abrir.
 
 ## Parar
