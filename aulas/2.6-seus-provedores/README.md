@@ -60,7 +60,7 @@ criar cada chave; os resumos da OpenAI, da Anthropic e da DeepSeek estão em [Cr
 
 ## Criar a chave
 
-Crie a chave com limite de gasto (na DeepSeek, o limite é o saldo) e cole no `.env`. Depois siga [Ligar um provedor](#ligar-um-provedor).
+Crie a chave com limite de gasto (na DeepSeek, o limite mensal do projeto, além do saldo pré-pago) e cole no `.env`. Depois siga [Ligar um provedor](#ligar-um-provedor).
 
 **OpenAI (aula 2.7)**, na [plataforma de API](https://platform.openai.com):
 
@@ -72,8 +72,11 @@ Crie a chave com limite de gasto (na DeepSeek, o limite é o saldo) e cole no `.
   definir o **Monthly spend limit**. Sozinho, ele só avisa; para bloquear as requisições ao atingir
   o valor, ligue **Enforce a hard limit**. O bloqueio não é instantâneo: o gasto pode passar um
   pouco do valor ([fonte](https://help.openai.com/en/articles/9186755)).
-- Dentro do projeto, em **API Keys**, crie a chave com a permissão **Restricted** e deixe só
-  **Model capabilities** em **Request** e **List models** em **Read**; o resto fica em **None**
+- Dentro do projeto, em **API Keys**, crie a chave. Na aula, ela é criada com a permissão **All**,
+  o modelo mais simples: serve só para laboratório, aprendizado e uso temporário, e essa
+  configuração não deve ir para produção. Revogue a chave quando terminar o curso.
+- Fora do laboratório, use **Restricted** e deixe só **Model capabilities** em **Request** e
+  **List models** em **Read**; o resto fica em **None** (conferido na 1.108.21)
   ([chave restrita](https://help.openai.com/en/articles/9186755),
   [nomes das permissões](https://developers.openai.com/api/docs/guides/rbac)).
 - No `.env`, na raiz do repositório: `OPENAI_API_KEY=` seguido da chave. O `.env` está no
@@ -106,15 +109,20 @@ Crie a chave com limite de gasto (na DeepSeek, o limite é o saldo) e cole no `.
 
 **DeepSeek (aula 2.9)**, na [plataforma da DeepSeek](https://platform.deepseek.com):
 
-- O crédito é pré-pago, comprado na página [Top up](https://platform.deepseek.com/top_up). Sem
+- O crédito é pré-pago, comprado em **Top up**, a partir de US$ 2 (US$ 2,12 com imposto, na tela
+  de 19/12/2026). Em **Usage**, o alerta de saldo baixo (**Balance alert**) vem desligado. Sem
   saldo, a DeepSeek suspende o serviço
   ([termos da plataforma, item 6](https://cdn.deepseek.com/policies/en-US/deepseek-open-platform-terms-of-service.html))
   e a API responde `402 Insufficient Balance`
   ([códigos de erro](https://api-docs.deepseek.com/quick_start/error_codes)).
-- A documentação não traz limite de gasto, permissões nem prazo de validade por chave: o que
-  limita o gasto é o saldo. Recarregue só o que pretende gastar no curso.
-- Crie a chave na página [API keys](https://platform.deepseek.com/api_keys). No `.env`:
-  `DEEPSEEK_API_KEY=` seguido da chave.
+- Crie um projeto só para o curso: em **Projects**, **Create project**. Nas configurações do
+  projeto (**Project settings**), ligue o **Project monthly spending limit** e defina o valor: é o
+  primeiro teto de gasto. A tela do limite avisa "Charges above the limit still apply" (o que passar do
+  limite ainda é cobrado); se ele bloqueia as requisições ou só avisa não foi medido. O segundo
+  teto é o saldo: recarregue só o que pretende gastar no curso.
+- Em **API keys**, **Create new API key**: dê um nome e, em **Select a project**, escolha o projeto
+  do curso. A chave aparece uma vez só. A tela não tem permissões restritas nem prazo de validade:
+  o que limita a chave é o projeto e o saldo. No `.env`: `DEEPSEEK_API_KEY=` seguido da chave.
 - Os dois modelos, `deepseek-flash` e `deepseek-v4-pro`, estão na tabela de preços da 1.108.21,
   com o preço de pico e o de fora do pico: o bloco da DeepSeek não precisa de `model_info`, e o
   gateway escolhe o preço pela hora da requisição.
@@ -126,7 +134,10 @@ Crie a chave com limite de gasto (na DeepSeek, o limite é o saldo) e cole no `.
 - Os dois modelos raciocinam por padrão, e o raciocínio conta como tokens de saída
   ([modo de raciocínio](https://api-docs.deepseek.com/guides/thinking_mode/)). Com `max_tokens`
   baixo, a resposta pode voltar com `content` vazio: o raciocínio gastou os tokens. A requisição
-  deste README não define limite.
+  deste README não define limite. Na gravação da aula (19/12/2026, fora do pico), o **Logs**
+  mostrou para a requisição deste README: `deepseek-flash` US$ 0,000103 (40 tokens de entrada e
+  162 de saída, raciocínio incluído); `gpt-6-luna` US$ 0,000045 e 0,000049; `claude-haiku-5-5`
+  US$ 0,000166 a 0,000168.
 - Opcional: para desligar o raciocínio, acrescente `"thinking": {"type": "disabled"}` ao corpo da
   requisição (ou `"reasoning_effort": "none"`); o gateway repassa o campo à DeepSeek. Medido na
   1.108.21, fora do pico, com só o bloco da DeepSeek ativo: o `deepseek-flash` caiu de
