@@ -1,0 +1,14 @@
+# Estado no fim da aula 3.1: atendimento-rapido com dois destinos (os dois
+# simulados) e um alias para o nome antigo.
+name: acme-ai-gateway
+include:
+  - path:
+      - ../../compartilhado/compose/postgres.yaml
+      - ../../compartilhado/compose/litellm.yaml
+      - override.yaml
+    project_directory: .
+    env_file: ../../.env
+  - path:
+      - ../../compartilhado/compose/simulado.yaml
+      - ../../compartilhado/compose/simulado-b.yaml
+    env_file: ../../.env

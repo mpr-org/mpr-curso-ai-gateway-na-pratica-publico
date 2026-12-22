@@ -217,7 +217,7 @@ export default function () {
 // --- O resumo ---------------------------------------------------------------
 function mascara(chave) {
   if (chave.length < 12) return '(chave curta)';
-  return `${chave.slice(0, 3)}...${chave.slice(-4)}`;
+  return `${chave.slice(0, 3)}...`; // só o prefixo: o resumo aparece em vídeo
 }
 
 function numero(valor, casas) {

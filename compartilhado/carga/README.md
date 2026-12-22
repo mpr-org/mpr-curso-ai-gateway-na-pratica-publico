@@ -77,7 +77,7 @@ A rampa usa o executor [ramping-arrival-rate](https://grafana.com/docs/k6/latest
 ## Exemplo de saída
 
 ```text
-carga: atendimento-rapido, 5 req/s por 10s, chave sk-...2346
+carga: atendimento-rapido, 5 req/s por 10s, chave sk-...
 Resultado: 51 enviadas em 10,2 s (5,0 req/s; pedido 5), 0 nao enviadas
   sucesso            51 100,0%  ######################################
 Latencia (ms)          p50     p95     p99     max

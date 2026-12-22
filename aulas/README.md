@@ -6,6 +6,7 @@ Cada pasta tem o estado completo do laboratório no fim da aula. Use sempre a `m
 - **herda X.Y:** a aula não muda o estado; o `compose.yaml` dela inclui o da aula X.Y.
 - **na X.Y:** a aula não tem pasta própria; você trabalha na pasta da aula X.Y. As aulas 2.7 a 2.9 só preenchem a chave no `.env` e tiram o comentário de um bloco que já existe no `config.yaml` da 2.6.
 - **script:** não sobe contêiner.
+- **sem pasta:** aula sem código, só conceito e dados.
 
 | Aula | Pasta | Tipo | O que muda | Situação |
 |---|---|---|---|---|
@@ -19,12 +20,14 @@ Cada pasta tem o estado completo do laboratório no fim da aula. Use sempre a `m
 | 2.7 Chave da OpenAI | [`2.6-seus-provedores`](2.6-seus-provedores/README.md#criar-a-chave) | na 2.6 | a chave no `.env` e o bloco da OpenAI no `config.yaml` da 2.6 | pronta |
 | 2.8 Chave da Anthropic | [`2.6-seus-provedores`](2.6-seus-provedores/README.md#criar-a-chave) | na 2.6 | a chave no `.env` e o bloco da Anthropic no `config.yaml` da 2.6 | pronta |
 | 2.9 Chave da DeepSeek | [`2.6-seus-provedores`](2.6-seus-provedores/README.md#criar-a-chave) | na 2.6 | a chave no `.env` e o bloco da DeepSeek no `config.yaml` da 2.6 | pronta |
-| 3.1 Grupos e aliases de modelos | `3.1-grupos-e-aliases` | própria | grupos e aliases | planejada |
+| 3.1 Grupos e aliases de modelos | [`3.1-grupos-e-aliases`](3.1-grupos-e-aliases/) | própria | segundo destino (`simulado-b`) em `atendimento-rapido` e o alias `chat-suporte` | pronta |
 | 3.2 Estratégias de roteamento | `3.2-estrategias-de-roteamento` | própria | estratégia do roteador, Prometheus e Grafana (bloco pronto em [`compartilhado/observabilidade`](../compartilhado/observabilidade/)) | planejada |
 | 3.3 Timeout e retry | `3.3-timeout-e-retry` | própria | timeout e tentativas | planejada |
-| 3.4 Fallback entre provedores | `3.4-fallback` | própria | reserva e `simulado-b` | planejada |
+| 3.4 Fallback entre provedores | `3.4-fallback` | própria | reserva `atendimento-reserva` e fallback de janela de contexto para `pesquisa-forte` | planejada |
 | 3.5 Laboratório de falha | `3.5-laboratorio-de-falha` | herda 3.4 | script de carga (bloco pronto em [`compartilhado/carga`](../compartilhado/carga/)) e falha nos painéis (bloco pronto em [`compartilhado/observabilidade`](../compartilhado/observabilidade/)) | planejada |
 | 3.6 Balanceamento | `3.6-balanceamento` | própria | limites por destino; sucesso por destino no Grafana (bloco pronto em [`compartilhado/observabilidade`](../compartilhado/observabilidade/)) | planejada |
+| 3.7 O custo escondido do fallback | — | sem pasta | aula sem código | planejada |
+| 3.8 Roteamento como serviço: o que os dados do OpenRouter mostram | — | sem pasta | aula sem código | planejada |
 | 4.1 Master key e chaves virtuais | `4.1-chaves-virtuais` | herda 3.6 | estado no banco | planejada |
 | 4.2 Times | `4.2-times` | herda 3.6 | estado no banco | planejada |
 | 4.3 Modelos permitidos | `4.3-modelos-permitidos` | herda 3.6 | estado no banco | planejada |

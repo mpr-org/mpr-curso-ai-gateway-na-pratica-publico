@@ -136,7 +136,7 @@ Respostas longas, raciocínio do modelo ou loops de agente custam mais. Defina u
 
 O que você paga de fato é a **recarga mínima** da conta: na Anthropic, US$ 5 ([fonte](https://platform.claude.com/docs/en/about-claude/pricing)); na OpenAI, US$ 5 ([fonte](https://help.openai.com/en/articles/8264644)); na DeepSeek, US$ 2 (US$ 2,12 com imposto, no painel em 19/12/2026).
 
-Preços de tabela usados, em US$ por 1 milhão de tokens (entrada / saída), conferidos em 03/12/2026:
+Preços de tabela usados, em US$ por 1 milhão de tokens (entrada / saída), conferidos em 03/12/2026 e reabertos em 21/12/2026, sem mudança:
 
 | Provedor | Barato | Forte | Fonte |
 |---|---|---|---|

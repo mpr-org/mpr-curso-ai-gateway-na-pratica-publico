@@ -1,0 +1,12 @@
+# Mudanças da aula 3.1 no gateway: lê o config.yaml desta pasta e espera os
+# dois simulados.
+services:
+  litellm:
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro,z
+    depends_on:
+      simulado:
+        condition: service_healthy
+      simulado-b:
+        condition: service_healthy

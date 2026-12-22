@@ -366,7 +366,7 @@ O Prometheus guarda 2 dias ou 512 MB, o Jaeger guarda em memória e não há alt
 - **Preços:** o mapa é o da versão fixada. O `claude-haiku-5-5` tem uma faixa mais cara acima de 100 mil tokens. Confira o preço atual na página do provedor.
 - **Recursos e latência:** veja [Desempenho](#desempenho). Sob carga num gateway recém-subido, veja [Gateway frio](#gateway-frio).
 - **Um worker:** o laboratório roda o LiteLLM com um processo. Com `--num_workers` maior que 1, os limites por chave e time, o bloqueio de chave e o alerta de orçamento deixam de bater. Veja [Mais de um worker](#mais-de-um-worker).
-- **Compose 2.27.0:** estes blocos ainda não foram testados na versão mínima.
+- **Compose 2.27.0:** testados na versão mínima em 03/12/2026, com os quatro blocos e o perfil `observabilidade`. A lista sem o `otel.yaml`, que as aulas usam da 3.2 à 6.2, ainda não foi testada na 2.27.0.
 
 ## Licenças
 
