@@ -1,0 +1,23 @@
+# Estado no fim da aula 3.2: o grupo de laboratório para comparar estratégias de
+# roteamento, o Prometheus e o Grafana (perfil observabilidade) e o gerador de
+# carga. Suba e derrube com --profile observabilidade.
+name: acme-ai-gateway
+include:
+  - path:
+      - ../../compartilhado/compose/postgres.yaml
+      - ../../compartilhado/compose/litellm.yaml
+      - override.yaml
+    project_directory: .
+    env_file: ../../.env
+  - path:
+      - ../../compartilhado/compose/simulado.yaml
+      - ../../compartilhado/compose/simulado-b.yaml
+    env_file: ../../.env
+  # Observabilidade: Prometheus e Grafana. O otel.yaml só entra na 6.3.
+  - path:
+      - ../../compartilhado/compose/chave-observabilidade.yaml
+      - ../../compartilhado/compose/prometheus.yaml
+      - ../../compartilhado/compose/grafana.yaml
+    env_file: ../../.env
+  - path: ../../compartilhado/compose/carga.yaml
+    env_file: ../../.env

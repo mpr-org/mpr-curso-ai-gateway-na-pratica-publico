@@ -1,0 +1,136 @@
+# Aula 3.2: estratégias de roteamento e métricas.
+# Mesmo ponto de partida da 3.1: em cada grupo, o simulado fica ativo como
+# reserva (order: 2) e cada provedor vem num bloco comentado (order: 1). O que
+# muda: o grupo lab-roteamento, a estratégia em router_settings e o callback do
+# Prometheus em litellm_settings.
+
+# 1. Lista de modelos.
+model_list:
+  # atendimento-rapido: o modelo mais barato de cada provedor.
+  - model_name: atendimento-rapido
+    litellm_params:
+      model: openai/simulado
+      api_base: http://simulado:8000/v1
+      api_key: sem-chave
+      order: 2                            # reserva: atende quando nenhum provedor responde
+    model_info:                           # preço inventado, para o custo aparecer
+      input_cost_per_token: 0.00001
+      output_cost_per_token: 0.00003
+  # Segundo destino no mesmo grupo e no mesmo order: o gateway sorteia entre os dois.
+  - model_name: atendimento-rapido
+    litellm_params:
+      model: openai/simulado
+      api_base: http://simulado-b:8000/v1
+      api_key: sem-chave
+      order: 2
+    model_info:
+      input_cost_per_token: 0.00001
+      output_cost_per_token: 0.00003
+  # OpenAI (OPENAI_API_KEY)
+  # - model_name: atendimento-rapido
+  #   litellm_params:
+  #     model: openai/gpt-6-luna
+  #     api_key: os.environ/OPENAI_API_KEY
+  #     order: 1
+  # Anthropic (ANTHROPIC_API_KEY)
+  # - model_name: atendimento-rapido
+  #   litellm_params:
+  #     model: anthropic/claude-haiku-5-5
+  #     api_key: os.environ/ANTHROPIC_API_KEY
+  #     order: 1
+  # DeepSeek (DEEPSEEK_API_KEY)
+  # - model_name: atendimento-rapido
+  #   litellm_params:
+  #     model: deepseek/deepseek-flash
+  #     api_key: os.environ/DEEPSEEK_API_KEY
+  #     order: 1
+
+  # pesquisa-forte: o modelo forte, de ponta, de cada provedor.
+  - model_name: pesquisa-forte
+    litellm_params:
+      model: openai/simulado
+      api_base: http://simulado:8000/v1
+      api_key: sem-chave
+      order: 2
+    model_info:
+      input_cost_per_token: 0.00002
+      output_cost_per_token: 0.00006
+  # OpenAI (OPENAI_API_KEY)
+  # - model_name: pesquisa-forte
+  #   litellm_params:
+  #     model: openai/gpt-6.3-astra
+  #     api_key: os.environ/OPENAI_API_KEY
+  #     order: 1
+  #   model_info:                         # preço de tabela: falta no mapa da 1.108.21
+  #     input_cost_per_token: 0.000008
+  #     output_cost_per_token: 0.00004
+  #     cache_read_input_token_cost: 0.0000004
+  # Anthropic (ANTHROPIC_API_KEY)
+  # - model_name: pesquisa-forte
+  #   litellm_params:
+  #     model: anthropic/claude-opus-5-5
+  #     api_key: os.environ/ANTHROPIC_API_KEY
+  #     order: 1
+  # DeepSeek (DEEPSEEK_API_KEY)
+  # - model_name: pesquisa-forte
+  #   litellm_params:
+  #     model: deepseek/deepseek-v4-pro
+  #     api_key: os.environ/DEEPSEEK_API_KEY
+  #     order: 1
+
+  # lab-roteamento: só para esta aula, nenhuma aplicação da Acme pede este
+  # nome. Dois destinos no mesmo nível (sem order), para cada estratégia mostrar
+  # a diferença com ou sem chave de provedor. Para renomear, troque o model_name
+  # nas duas entradas e o nome em todos os comandos do README desta pasta.
+  - model_name: lab-roteamento
+    litellm_params:
+      model: openai/simulado
+      api_base: http://simulado:8000/v1
+      api_key: sem-chave
+      # weight: 3                         # simple-shuffle: 3 de cada 4 requisições aqui
+      # Preço inventado. Fica em litellm_params, não em model_info: é daqui que o
+      # cost-based-routing lê o preço de cada destino.
+      input_cost_per_token: 0.00001
+      output_cost_per_token: 0.00003
+  - model_name: lab-roteamento
+    litellm_params:
+      model: openai/simulado
+      api_base: http://simulado-b:8000/v1
+      api_key: sem-chave
+      # weight: 1
+      input_cost_per_token: 0.000005      # metade do preço do simulado
+      output_cost_per_token: 0.000015
+
+# 2. Roteador. A estratégia vale para todos os grupos (sem routing_groups) e só
+# escolhe entre os destinos do menor order disponível. Troque o valor por latency-based-routing,
+# cost-based-routing ou usage-based-routing-v2 e recrie o gateway.
+router_settings:
+  routing_strategy: simple-shuffle
+  # Alias: um nome a mais que leva a um grupo. A aplicação antiga do Atendimento
+  # pede chat-suporte, o nome de antes dos grupos; o alias a leva ao grupo sem
+  # mudar o código.
+  # hidden: true tira o alias da lista de modelos, para nenhuma aplicação nova
+  # adotar o nome antigo. Escreva sempre o hidden (true ou false): na 1.108.21
+  # ele não tem valor padrão.
+  model_group_alias:
+    chat-suporte:
+      model: atendimento-rapido
+      hidden: true
+
+# 3. LiteLLM: o comportamento de cada requisição.
+litellm_settings:
+  drop_params: true
+  # Métricas no /metrics/ para o Prometheus (a partir desta aula). Só esta linha
+  # liga a exportação.
+  callbacks: ["prometheus"]
+  # As três seguintes são do bloco de observabilidade: o orçamento de times e
+  # chaves aparece mesmo sem tráfego, três rótulos com dado de quem fez a
+  # requisição ficam fora das métricas e o texto das mensagens fica fora dos logs
+  # enviados aos callbacks (efeito a partir da 6.3, com o OpenTelemetry).
+  prometheus_initialize_budget_metrics: true
+  prometheus_exclude_labels: ["client_ip", "user_agent", "user_email"]
+  turn_off_message_logging: true
+
+# 4. Gerais: o próprio gateway.
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY

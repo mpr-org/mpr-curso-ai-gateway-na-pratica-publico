@@ -6,19 +6,20 @@ Por padrão a taxa é constante, com o executor [constant-arrival-rate](https://
 
 ## Como usar
 
-Com o laboratório no ar, rode na pasta da aula, com a chave virtual do time no lugar de `sk-...`:
+Com o laboratório no ar, rode na pasta da aula. Antes da aula 4.1, que cria as chaves virtuais, a chave é a master key, lida do `.env` sem aparecer na tela:
 
 ```bash
-export CHAVE=sk-...
+export CHAVE="$(sed -n 's/^LITELLM_MASTER_KEY=//p' ../../.env | tr -d '\r\n')"
 docker compose run --rm -T -e CHAVE -e TAXA=5 -e DURACAO=60s carga
 ```
 
-- `-e CHAVE`, sem valor, repassa a variável do seu shell. A chave não aparece no comando do Docker. O `export` com o valor ainda pode ficar no histórico. Para evitar, use `read -rs CHAVE && export CHAVE` e cole a chave.
+- `-e CHAVE`, sem valor, repassa a variável do seu shell. A chave não aparece no comando do Docker.
+- A partir da 4.1, use a chave virtual do time. Para não deixar o valor no histórico do shell, use `read -rs CHAVE && export CHAVE` e cole a chave.
 - `-T` faz o Compose não colorir a saída nem usar códigos ANSI.
 - O serviço `carga` não sobe no `up`. Só roda com o `run`.
 - O modelo pedido precisa existir no gateway, e a chave precisa ter acesso a ele.
 
-A forma curta acima vale nas pastas de aula cujo `compose.yaml` inclui o bloco. As aulas que usam carga ainda não foram criadas. Até lá, com o laboratório já no ar, rode numa pasta de aula:
+A forma curta acima vale nas pastas de aula cujo `compose.yaml` inclui o bloco; a primeira é a [3.2](../../aulas/3.2-estrategias-de-roteamento/README.md#ver-no-grafana). Numa pasta que não inclui, com o laboratório já no ar:
 
 ```bash
 COMPOSE_IGNORE_ORPHANS=true docker compose -p acme-ai-gateway \
@@ -41,7 +42,7 @@ Passe com `-e NOME=valor`. Variável vazia vale o padrão.
 
 | Variável | Padrão | Efeito |
 |---|---|---|
-| `CHAVE` | obrigatória | chave virtual do time |
+| `CHAVE` | obrigatória | antes da aula 4.1, a master key do `.env`; a partir dela, a chave virtual do time |
 | `MODELO` | `atendimento-rapido` | modelo pedido (time Pesquisa: `pesquisa-forte`) |
 | `TAXA` | `2` | pedidos por segundo, inteiro a partir de 1 |
 | `TAXA_FINAL` | vazia | liga a rampa: a taxa vai de `TAXA` até este valor ao longo da `DURACAO` |
@@ -187,7 +188,7 @@ Para o time Pesquisa, troque a chave e acrescente `-e MODELO=pesquisa-forte`.
 
 - O gerador de carga e o gateway rodam na mesma máquina. Os números servem para aprender, **não medem capacidade**.
 - Compare só rodadas feitas na mesma máquina.
-- A medição base do lab L2 usou concorrência fixa (50 pedidos simultâneos). Para comparar com ela, use `VUS=50`; os números da taxa constante não são diretamente comparáveis. No lab L7, a diferença entre rodadas com `VUS=50` foi maior que a diferença entre ter ou não a observabilidade: [inconclusivo](../observabilidade/README.md#concorrência-fixa-vus50).
+- As medições de referência do laboratório usaram concorrência fixa (50 requisições simultâneas). Para comparar com elas, use `VUS=50`; os números da taxa constante não são diretamente comparáveis. Com `VUS=50` e a máquina calma, a observabilidade custou cerca de 20% da vazão ([Desempenho](../observabilidade/README.md#desempenho)).
 - A saída do k6 não mostra a linha do tempo nem quem atendeu cada pedido. Isso se vê no Grafana (aulas 3.5 e 3.6).
 
 ## Licença

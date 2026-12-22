@@ -67,7 +67,17 @@ const MAX_TOKENS = inteiro('MAX_TOKENS', 20);
 const STREAM = texto('STREAM', '0');
 if (STREAM !== '0' && STREAM !== '1') problemas.push('STREAM precisa ser 0 ou 1');
 const URL_BASE = texto('URL', 'http://litellm:4000').replace(/\/+$/, '');
-if (CHAVE === '') problemas.push('falta a variavel CHAVE (a chave virtual do time)');
+if (CHAVE === '') {
+  // Cada \n começa uma linha: o comando do export fica inteiro, sozinho na linha.
+  problemas.push(
+    'falta a variavel CHAVE.\n'
+      + 'Antes da aula 4.1, ela e a master key do .env;\n'
+      + 'a partir da 4.1, a chave virtual do time.\n'
+      + 'Rode neste mesmo terminal o export do README da aula:\n'
+      + 'export CHAVE=...\n'
+      + 'e passe -e CHAVE no comando da carga'
+  );
+}
 if (FIXA && (RAMPA || texto('TAXA', '') !== '')) {
   problemas.push('use VUS (concorrencia fixa) ou TAXA/TAXA_FINAL, nao os dois');
 }
@@ -143,12 +153,16 @@ function pedir(metodo, url, corpo, parametros) {
 // --- Antes da carga: o gateway responde e a chave vale? ---------------------
 // Quebra o motivo em linhas: o k6 imprime a mensagem como ela vem.
 function parar(motivo) {
-  const linhas = [''];
-  for (const palavra of motivo.split(' ')) {
-    // Endereço comprido não tem onde quebrar: corta em pedaços.
-    const atual = linhas[linhas.length - 1];
-    if (atual !== '' && atual.length + palavra.length >= 64) linhas.push(palavra);
-    else linhas[linhas.length - 1] = atual === '' ? palavra : `${atual} ${palavra}`;
+  const linhas = [];
+  // Quebra em até 64 colunas; um \n no motivo força uma linha nova.
+  for (const paragrafo of motivo.split('\n')) {
+    linhas.push('');
+    for (const palavra of paragrafo.split(' ')) {
+      // Endereço comprido não tem onde quebrar: corta em pedaços.
+      const atual = linhas[linhas.length - 1];
+      if (atual !== '' && atual.length + palavra.length >= 64) linhas.push(palavra);
+      else linhas[linhas.length - 1] = atual === '' ? palavra : `${atual} ${palavra}`;
+    }
   }
   const pedacos = linhas.join('\n').match(/.{1,64}/g);
   exec.test.abort(pedacos.join('\n  ').replace(/[^\x20-\x7e\n]/g, '?'));

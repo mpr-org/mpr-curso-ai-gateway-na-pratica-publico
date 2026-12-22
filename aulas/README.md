@@ -21,7 +21,7 @@ Cada pasta tem o estado completo do laboratório no fim da aula. Use sempre a `m
 | 2.8 Chave da Anthropic | [`2.6-seus-provedores`](2.6-seus-provedores/README.md#criar-a-chave) | na 2.6 | a chave no `.env` e o bloco da Anthropic no `config.yaml` da 2.6 | pronta |
 | 2.9 Chave da DeepSeek | [`2.6-seus-provedores`](2.6-seus-provedores/README.md#criar-a-chave) | na 2.6 | a chave no `.env` e o bloco da DeepSeek no `config.yaml` da 2.6 | pronta |
 | 3.1 Grupos e aliases de modelos | [`3.1-grupos-e-aliases`](3.1-grupos-e-aliases/) | própria | segundo destino (`simulado-b`) em `atendimento-rapido` e o alias `chat-suporte` | pronta |
-| 3.2 Estratégias de roteamento | `3.2-estrategias-de-roteamento` | própria | estratégia do roteador, Prometheus e Grafana (bloco pronto em [`compartilhado/observabilidade`](../compartilhado/observabilidade/)) | planejada |
+| 3.2 Estratégias de roteamento | [`3.2-estrategias-de-roteamento`](3.2-estrategias-de-roteamento/) | própria | grupo de laboratório, estratégia do roteador, Prometheus, Grafana e carga (blocos em [`compartilhado/observabilidade`](../compartilhado/observabilidade/) e [`compartilhado/carga`](../compartilhado/carga/)) | pronta |
 | 3.3 Timeout e retry | `3.3-timeout-e-retry` | própria | timeout e tentativas | planejada |
 | 3.4 Fallback entre provedores | `3.4-fallback` | própria | reserva `atendimento-reserva` e fallback de janela de contexto para `pesquisa-forte` | planejada |
 | 3.5 Laboratório de falha | `3.5-laboratorio-de-falha` | herda 3.4 | script de carga (bloco pronto em [`compartilhado/carga`](../compartilhado/carga/)) e falha nos painéis (bloco pronto em [`compartilhado/observabilidade`](../compartilhado/observabilidade/)) | planejada |

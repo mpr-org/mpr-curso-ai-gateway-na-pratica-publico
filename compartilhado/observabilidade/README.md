@@ -61,11 +61,11 @@ include:
     env_file: ../../.env
 ```
 
-Da 3.2 até antes da 6.3, o `otel.yaml` fica fora da lista, o `otel` fora dos `callbacks` e as variáveis `OTEL_*` fora do `override.yaml`. A fonte de dados Jaeger continua cadastrada no Grafana, sem servidor para responder. Essa combinação sem o `otel.yaml` ainda não foi testada.
+Da 3.2 até antes da 6.3, o `otel.yaml` fica fora da lista, o `otel` fora dos `callbacks` e as variáveis `OTEL_*` fora do `override.yaml`. A fonte de dados Jaeger continua cadastrada no Grafana, sem servidor para responder. Essa combinação sem o `otel.yaml` é a da pasta da 3.2 e sobe (conferido em 21/12/2026; na versão mínima do Compose, 2.27.0, ainda não).
 
 A última entrada é o [gerador de carga](../carga/README.md), para os painéis terem dados. Nas aulas com fallback, acrescente o `simulado-b.yaml`.
 
-Nenhuma pasta de aula inclui estes blocos ainda.
+A primeira pasta de aula que inclui estes blocos é a [3.2](../../aulas/3.2-estrategias-de-roteamento/README.md), com o `compose.yaml`, o `override.yaml` e o `config.yaml` derivados dos descritos aqui.
 
 ## Antes de subir: versão do Docker
 
@@ -216,10 +216,10 @@ O topo do painel de operação tem uma linha de visão geral:
 
 ### Dados para os painéis
 
-Sem tráfego, os painéis ficam vazios. Use o [gerador de carga](../carga/README.md), com a chave virtual do time no lugar de `sk-...`:
+Sem tráfego, os painéis ficam vazios. Use o [gerador de carga](../carga/README.md). Antes da aula 4.1, a chave é a master key, lida do `.env` sem aparecer na tela (na pasta da aula); a partir da 4.1, a chave virtual do time:
 
 ```bash
-export CHAVE=sk-...
+export CHAVE="$(sed -n 's/^LITELLM_MASTER_KEY=//p' ../../.env | tr -d '\r\n')"
 docker compose run --rm -T -e CHAVE -e TAXA=3 -e DURACAO=2m -e STREAM=1 \
   -e K6_OUT=experimental-prometheus-rw carga
 ```
@@ -364,7 +364,7 @@ O Prometheus guarda 2 dias ou 512 MB, o Jaeger guarda em memória e não há alt
 - **`/metrics/` com a barra final:** sem ela o gateway responde 307. Sem chave, responde 401.
 - **Versão do Jaeger:** fixada na 2.20.0, sem suporte do projeto, para o Grafana continuar funcionando (veja [Traces](#traces)). Não ligue a opção `jaegerEnableGrpcEndpoint`.
 - **Preços:** o mapa é o da versão fixada. O `claude-haiku-5-5` tem uma faixa mais cara acima de 100 mil tokens. Confira o preço atual na página do provedor.
-- **Recursos e latência:** veja [Desempenho](#desempenho). Sob carga num gateway recém-subido, veja [Gateway frio](#gateway-frio).
+- **Recursos e latência:** veja [Desempenho](#desempenho), inclusive sob carga num gateway recém-subido.
 - **Um worker:** o laboratório roda o LiteLLM com um processo. Com `--num_workers` maior que 1, os limites por chave e time, o bloqueio de chave e o alerta de orçamento deixam de bater. Veja [Mais de um worker](#mais-de-um-worker).
 - **Compose 2.27.0:** testados na versão mínima em 03/12/2026, com os quatro blocos e o perfil `observabilidade`. A lista sem o `otel.yaml`, que as aulas usam da 3.2 à 6.2, ainda não foi testada na 2.27.0.
 
@@ -384,184 +384,37 @@ As imagens são usadas sem modificação e fixadas por digest.
 
 ## Desempenho
 
-Medido em 02/12/2026 num Mac com 16 CPUs lógicas e 16 GB (Docker Desktop com 16 CPUs e 9,7 GiB), simulado com 200 ms e outros programas abertos (load do host entre 3 e 11). Os números são de uma máquina, variam entre rodadas e **não medem capacidade**. As rodadas "4 CPUs" e "5 CPUs" prendem todos os contêineres nesse número de CPUs (`cpuset`).
-
-### Resumo para quem vai rodar ou gravar a aula
+Medido em 02 e 03/12/2026 num Mac com 16 CPUs lógicas e 16 GB, com o simulado a 200 ms. Os números são de uma máquina, variam entre rodadas e **não medem capacidade**.
 
 | O que foi medido | Resultado |
 |---|---|
-| 5 req/s com observabilidade, 16 CPUs (2 rodadas) | p50 451 e 454 ms, p95 503 e 497 ms, 100% de sucesso |
-| 5 req/s com observabilidade, 4 CPUs (2 rodadas) | p50 444 e 446 ms, p95 465 e 488 ms, 100% de sucesso |
-| 5 req/s com observabilidade, 5 CPUs (2 rodadas) | p50 516 e 443 ms, p95 **4,3 s** e 462 ms, 100% de sucesso |
-| 1 req/s por grupo (3 grupos) em gateway recém-subido, como aquecimento | p50 0,44 a 0,68 s, máximo de 1,3 s |
-| Cerca de 12 req/s somados, já aquecido | p50 perto de 0,47 s (0,72 s no grupo com fallback), p95 até 1,8 s |
-| 12 req/s em gateway **frio** | **instável:** p50 de 0,5 a 28 s, conforme a rodada |
-| RAM da pilha com observabilidade, sem o k6 | pico de cerca de 1,6 GiB |
+| 5 req/s com observabilidade, gateway já aquecido | p50 perto de 0,45 s, p95 abaixo de 0,51 s em 5 de 6 rodadas, 100% de sucesso |
+| 12 req/s logo depois do `up` (gateway frio) | instável num dia, com e sem observabilidade (p50 de 0,5 a 28 s, com a máquina ocupada); estável no outro (p50 perto de 0,45 s) |
+| Concorrência fixa (`VUS=50`), com a máquina calma | a observabilidade custou cerca de 20% da vazão (de cerca de 60 para cerca de 46 respostas/s) |
+| RAM da pilha, sem o k6 | pico de 0,8 a 0,9 GiB sem observabilidade e de 1,4 a 1,6 GiB com ela; LiteLLM até 0,85 GiB e Grafana cerca de 0,4 GiB |
+| Imagens, somadas, com Presidio e k6 | cerca de 5 GB |
 
-Em 5 das 6 rodadas a 5 req/s com observabilidade o p95 ficou abaixo de 0,51 s. Na outra (5 CPUs, logo depois de uma carga fria que enfileirou e com a máquina em load perto de 10), foi a 4,3 s. A causa não foi isolada.
+A RAM não limitou nenhuma rodada. O limite visto foi a CPU do único worker do gateway.
 
-Para gravar: suba o laboratório alguns minutos antes, aqueça com 1 req/s por 40 s em cada modelo que for usar e fique em até 5 req/s. **A gravação de tela não foi medida:** faça um ensaio de 2 minutos com o gravador ligado.
+Antes de uma carga que importa: suba o laboratório alguns minutos antes, aqueça com 1 req/s por 40 s em cada modelo que for usar e fique em até 5 req/s. Para conferir a máquina:
 
 ```bash
 docker compose run --rm -T -e CHAVE -e TAXA=5 -e STREAM=1 -e DURACAO=2m carga
 ```
 
-Com p50 perto de 0,5 s, p95 abaixo de 1 s, 100% de sucesso e `0 nao enviadas`, está bom. Se passar disso, repita; se continuar, use `TAXA=2` ou reveja o gravador.
-
-### Gateway frio
-
-12 req/s em streaming por 60 s, logo após o `up`. Todas as rodadas tiveram 100% de sucesso, menos uma sem observabilidade em 4 CPUs (719 de 720).
-
-| p50 por rodada | sem observabilidade | com observabilidade |
-|---|---|---|
-| 16 CPUs | 0,46 s e 0,46 s | 14,5 s e 8,1 s |
-| 4 CPUs | 23,0 s e 14,5 s | 17,9 s e 0,54 s |
-| 5 CPUs | 0,45 s e 0,49 s | 28,0 s e 0,48 s |
-
-A lentidão aparece **com e sem** observabilidade: não dá para atribuí-la só a ela. Nessa carga o contêiner do LiteLLM fica perto de um núcleo inteiro (um worker); qualquer custo a mais por pedido forma fila. Numa execução com a máquina ocupada, cerca de metade dos pedidos passou do timeout de 30 s.
-
-Em 03/12/2026, com o load do host entre 2 e 5 e nenhum outro projeto no Docker, a mesma carga não se repetiu: nas 12 rodadas frias com um worker (16 e 4 CPUs, com e sem observabilidade), o p50 ficou entre 448 e 454 ms e o p95 até 499 ms, sem erro. A causa da instabilidade de 02/12 não foi isolada; a diferença visível entre os dois dias é a máquina mais ocupada (load até 11 e outros projetos no Docker). Continue aquecendo antes de gravar.
-
-### Taxa constante (5 req/s, depois de aquecido)
-
-| Configuração | p50 (2 rodadas) | p95 (2 rodadas) | CPU mediana do LiteLLM |
-|---|---|---|---|
-| 16 CPUs, sem observabilidade | 444 e 440 ms | 465 e 451 ms | 28% e 25% |
-| 16 CPUs, com observabilidade | 451 e 454 ms | 503 e 497 ms | 31% e 34% |
-| 4 CPUs, sem observabilidade | 479 e 449 ms | 563 e 491 ms | 45% e 31% |
-| 4 CPUs, com observabilidade | 444 e 446 ms | 465 e 488 ms | 29% e 30% |
-| 5 CPUs, sem observabilidade | 440 e 448 ms | 452 e 482 ms | 25% e 29% |
-| 5 CPUs, com observabilidade | 516 e 443 ms | 4.303 e 462 ms | 67% e 28% |
-
-### Concorrência fixa (`VUS=50`)
-
-| Configuração | respostas/s (2 rodadas) | p50 (2 rodadas) |
-|---|---|---|
-| 16 CPUs, sem observabilidade | 25,9 e 44,2 | 1,85 e 1,07 s |
-| 16 CPUs, com observabilidade | 32,9 e 24,5 | 1,39 e 1,67 s |
-| 4 CPUs, sem observabilidade | 18,7 e 15,0 | 2,33 e 3,14 s |
-| 4 CPUs, com observabilidade | 27,9 e 21,3 | 1,63 e 2,05 s |
-| 5 CPUs, sem observabilidade | 30,0 e 27,9 | 1,54 e 1,65 s |
-| 5 CPUs, com observabilidade | 29,8 e 25,3 | 1,19 e 1,81 s |
-
-A diferença entre rodadas é maior que a diferença entre as configurações: **inconclusivo**. A CPU mediana do LiteLLM ficou entre 102% e 107% em todas.
-
-Repetido em 03/12/2026 com a máquina mais calma (load entre 2 e 6, três rodadas por linha, ordem alternada):
-
-| Configuração (um worker) | respostas/s (3 rodadas) | p50 (3 rodadas) |
-|---|---|---|
-| 16 CPUs, sem observabilidade | 59,0, 56,5 e 61,3 | 0,80, 0,85 e 0,79 s |
-| 16 CPUs, com observabilidade | 46,6, 46,0 e 43,0 | 0,99, 1,02 e 1,06 s |
-| 4 CPUs, sem observabilidade | 62,1, 60,0 e 62,2 | 0,77, 0,80 e 0,76 s |
-| 4 CPUs, com observabilidade | 48,8, 48,3 e 46,3 | 0,97, 0,98 e 1,02 s |
-
-Com a máquina calma, as faixas não se sobrepõem: no limite de um worker, a observabilidade custou cerca de 20% da vazão. A 5 req/s, a diferença foi de 3 ms no p50 (440 e 443 ms).
-
-### Memória e disco
-
-| Item | Medida |
-|---|---|
-| RAM da pilha sem observabilidade (sem o k6), pico | 0,8 a 0,9 GiB |
-| RAM da pilha com observabilidade (sem o k6), pico | 1,4 a 1,6 GiB |
-| Maiores consumidores | LiteLLM 0,7 a 0,85 GiB; Grafana cerca de 0,4 GiB |
-| k6 | até cerca de 0,26 GiB |
-| Presidio em repouso (aula 5.2, medido à parte) | analisador 542 MiB; anonimizador 94 MiB |
-| Imagens (soma dos tamanhos, com Presidio e k6) | cerca de 5 GB; as maiores: Grafana 1,47 GB, LiteLLM 1,31 GB, analisador 1,02 GB |
-| Volumes depois das cargas | Postgres 82 a 108 MB; Prometheus abaixo de 1 MB em poucos minutos (teto de 512 MB) |
-
-A RAM não limitou nenhuma rodada. O limite visto foi a CPU do único worker do gateway: passar de 4 para 5 CPUs não mudou o quadro de forma consistente.
-
-As medidas foram feitas antes dos últimos ajustes de boas práticas (sem `memory_limiter` no Collector, entre outros).
+Com p50 perto de 0,5 s, p95 abaixo de 1 s, 100% de sucesso e `0 nao enviadas`, está bom. Se passar disso, repita; se continuar, use `TAXA=2`.
 
 ## Mais de um worker
 
-O laboratório roda o LiteLLM com **um worker** e não muda isso. A opção `--num_workers` dobra a vazão no limite, mas o laboratório nunca chega lá, e o preço é alto: sem Redis, os limites deixam de valer como configurados; com ou sem Redis, os medidores (gauges) e o alerta de orçamento passam a errar.
+O laboratório roda o LiteLLM com **um worker** e não muda isso. A opção `--num_workers` aumenta a vazão no limite, mas o laboratório nunca chega lá, e o preço é alto. Medido em 03/12/2026 na 1.108.21, com 2 e 4 workers:
 
-Medido em 03/12/2026 na 1.108.21, no mesmo Mac (load entre 2 e 6), com 1, 2 e 4 workers e com 2 workers mais um Redis 7.2.16 de coordenação ([`general_settings.coordination_redis`](https://github.com/BerriAI/litellm/blob/v1.108.21/litellm/proxy/proxy_server.py) e `enable_redis_auth_cache`).
+- sem Redis, cada worker guarda os próprios contadores e o próprio cache de chaves: com `rpm_limit: 10`, 2 workers aceitaram 20 requisições, o gasto chegou a 200% de um orçamento que cabia 10 e uma chave bloqueada continuou passando por até 65 s;
+- com ou sem Redis, os medidores (gauges) do Prometheus, entre eles os de orçamento, passam a ter uma série por processo, e o [alerta de orçamento](#orçamento-do-time-acima-de-80) dispara em falso;
+- cada worker a mais custa cerca de 1 GiB de RAM e até 10 conexões com o Postgres.
 
-### Limites e bloqueio
-
-Cada teste repetido três vezes; os valores se repetiram.
-
-| O que foi testado | 1 worker | 2 workers | 4 workers | 2 workers com Redis |
-|---|---|---|---|---|
-| Pedidos aceitos com `rpm_limit: 10`, 60 seguidos | 10 | 20 | 21 a 40 | 10 |
-| Gasto final num orçamento que cabe 10 pedidos, em sequência | 100% | 200% | 230 a 250% | 100% |
-| Pedidos aceitos logo depois de bloquear a chave (de 40) | 0 | 22 a 24 | 4 a 33 | 0 |
-| Requisições ao destino que falha antes do cooldown | 5 | 10 | 12 a 17 | 7 a 8 |
-
-Sem Redis, cada worker guarda os próprios contadores e o próprio cache de chaves ([`parallel_request_limiter_v3.py`](https://github.com/BerriAI/litellm/blob/v1.108.21/litellm/proxy/hooks/parallel_request_limiter_v3.py), [`cooldown_cache.py`](https://github.com/BerriAI/litellm/blob/v1.108.21/litellm/router_utils/cooldown_cache.py)). Com 20 pedidos em paralelo, só 1 a 4 passaram no orçamento de 10 (gasto de 10% a 40%), com qualquer número de workers; a causa não foi investigada. O bloqueio de chave sem Redis passou a valer em todos os workers em até 65 s.
-
-### Métricas e alertas
-
-Com mais de um worker e `prometheus` nos `callbacks`, o gateway cria sozinho o `PROMETHEUS_MULTIPROC_DIR` e avisa no log ([`proxy_cli.py`](https://github.com/BerriAI/litellm/blob/v1.108.21/litellm/proxy/proxy_cli.py)).
-
-| Métrica | Com mais de um worker |
-|---|---|
-| Contadores e histogramas (pedidos, latência, TTFT, tokens, gasto) | somam os workers; batem com o cliente e com o banco |
-| `litellm_in_flight_requests` | uma série só, somada (`livesum`) |
-| Gauges (11 dos 12 publicados), entre eles os de orçamento e o `litellm_deployment_state` | **uma série por processo**, com o rótulo `pid`. O padrão do `prometheus_client` 0.20.0 da imagem é `all` |
-| Séries de um worker que morreu | ficam no `/metrics` até o contêiner reiniciar (193 séries no teste). Só os gauges `live*` são limpos ([`prometheus_cleanup.py`](https://github.com/BerriAI/litellm/blob/v1.108.21/litellm/proxy/prometheus_cleanup.py)) |
-| `prometheus_metrics_ttl_seconds` | ignorado, com aviso no log ([`prometheus.py`](https://github.com/BerriAI/litellm/blob/v1.108.21/litellm/integrations/prometheus.py)); a série de um time parado não sumiu |
-
-Efeito no [alerta de orçamento](#orçamento-do-time-acima-de-80), com 2 workers (Redis não muda):
-
-| Situação | 1 worker | 2 workers |
-|---|---|---|
-| `max_budget` reduzido, uso real de 51% | quieto | alerta falso por até 2,5 min sem Redis e até 6 min com Redis |
-| Um worker morre, depois o uso real cai a 0% | (não se aplica) | alerta falso em todas as leituras por 6,5 min; a consulta marca 100% |
-| Depois de reiniciar o contêiner | correto | correto |
-
-O worker que não atendeu o pedido guarda o orçamento antigo até a próxima atualização periódica (a cada 5 min). A consulta do alerta junta o menor restante com o maior máximo entre as séries e mistura valores de processos diferentes.
-
-### Vazão e latência
-
-Três rodadas por configuração, ordem alternada; "inconclusivo" quando as faixas se sobrepõem.
-
-| Carga | 1 worker | 2 workers | 2 workers com Redis | 4 workers |
-|---|---|---|---|---|
-| `VUS=50`, 16 CPUs, sem observabilidade: respostas/s | 59,0 | 106,5 | 83,0 | 150,2 |
-| `VUS=50`, 16 CPUs, com observabilidade: respostas/s | 46,0 | 86,3 | 71,3 | 110,9 |
-| `VUS=50`, 4 CPUs, com observabilidade: respostas/s | 48,3 | 83,8 | 71,0 | 112,5 |
-| `VUS=50`, 4 CPUs, com observabilidade: p50 | 983 ms | 571 ms | 695 ms | 416 ms |
-| 5 req/s, 4 CPUs, com observabilidade: p50 | 443 ms | 441 ms | 437 ms | 439 ms |
-| 12 req/s, gateway frio, 4 CPUs, com observabilidade: p50 | 453 ms | 448 ms | 444 ms | 444 ms |
-
-Medianas. Nenhuma rodada teve erro.
-
-- No limite (`VUS=50`), mais workers aumentam a vazão de forma clara; o Redis tira de 15% a 22% dela.
-- A 5 req/s e no gateway frio, as diferenças ficaram em poucos milissegundos: sem ganho que o aluno perceba.
-
-### Memória
-
-| Configuração | LiteLLM, pico | Pilha com observabilidade, sem o k6, pico |
-|---|---|---|
-| 1 worker | 0,7 a 0,8 GiB | 1,3 a 1,5 GiB |
-| 2 workers | 1,8 a 2,0 GiB | 2,4 a 2,8 GiB |
-| 2 workers com Redis | 1,8 a 2,0 GiB (Redis até 19 MiB) | 2,4 a 2,8 GiB |
-| 4 workers | 3,0 a 3,3 GiB | 3,6 a 4,2 GiB |
-
-Cada worker é um processo Python com o próprio motor do Prisma e até 10 conexões com o banco.
-
-### Queda do Redis (2 workers)
-
-| Situação | Resultado |
-|---|---|
-| Pedidos com o Redis parado | atendidos, com a mesma latência |
-| `rpm_limit: 10` e orçamento de 10 pedidos com o Redis parado | voltam a valer por worker: 20 e 21 aceitos |
-| Reiniciar o gateway com o Redis parado | sobe em 39 s e atende |
-| Redis de volta | o `rpm_limit` volta a 10 em até 90 s |
-| Gasto gravado no banco com o Redis parado | 100% (3 repetições de 40 pedidos) |
-
-O gateway não para: abre um *circuit breaker* e registra erros como `Error in tracking cost callback` enquanto o Redis está fora. Apesar do nome, o gasto não se perdeu no banco.
-
-### Estabilidade dos workers
-
-Nas 48 execuções da matriz, nenhum worker morreu. Nos testes funcionais, com o host mais carregado (load até 18), três workers morreram sozinhos e substitutos morreram em sequência, a cada 5,5 s, antes de um subir. Esse intervalo bate com o tempo-limite padrão de 5 s que o uvicorn 0.51.0 da imagem dá para o worker responder ao supervisor; a opção `--timeout_worker_healthcheck` existe na 1.108.21 e não foi testada.
-
-### Se for usar mais de um worker fora do laboratório
+Se for usar mais de um worker fora do laboratório:
 
 - Configure o Redis de coordenação; sem ele, limites, orçamento e bloqueio de chave valem por processo.
 - Não confie nos gauges por processo para alertar: reinicie o gateway depois que um worker morrer, ou alerte só com contadores.
-- Some o custo em RAM da tabela acima e as conexões com o Postgres: o próprio gateway avisa na partida o total (workers x 10).
+- Some o custo em RAM e as conexões com o Postgres: o próprio gateway avisa na partida o total (workers x 10).
 - Mais de uma réplica do gateway não foi testada aqui.
