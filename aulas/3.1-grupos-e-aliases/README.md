@@ -169,7 +169,7 @@ provedor: muda o custo e muda a resposta. No simulado, `pesquisa-forte` custa o 
 `atendimento-rapido`, pelo preço inventado no `model_info`, e a resposta é o mesmo texto fixo.
 Preço por 1 milhão de tokens de cada modelo: [Custo estimado de API](../../README.md#custo-estimado-de-api).
 
-Custo maior não prova resposta melhor. Neste teste, o grupo forte custou de 15 a 24 vezes mais
+Custo maior não prova resposta melhor. Neste teste, o grupo forte custou de 15 a 28 vezes mais
 por requisição e, na nossa leitura, a resposta não ficou notavelmente melhor. Se vale pagar mais
 depende do que você pergunta e de como pergunta. Antes de mandar uma pergunta para o modelo forte,
 compare as respostas dos dois grupos com as suas próprias perguntas e leia o resultado: quem decide
