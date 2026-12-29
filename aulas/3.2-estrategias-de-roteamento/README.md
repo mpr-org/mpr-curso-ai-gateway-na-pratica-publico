@@ -242,7 +242,9 @@ Sem o `--profile observabilidade`, o Prometheus e o Grafana ficam no ar.
 o `.env` foi criado antes da senha do Grafana existir. Rode `compartilhado/ambiente/preparar.sh`,
 na raiz do repositório.
 
-**A divisão não mudou depois de trocar a estratégia.** O gateway não foi recriado: rode
+**A divisão não mudou depois de trocar a estratégia.** O `config.yaml` pode não ter sido salvo: no
+VS Code, a aba do arquivo mostra um ponto no lugar do X enquanto há mudança sem salvar. Salve antes
+de recriar o gateway. Se o arquivo está salvo, o gateway não foi recriado: rode
 `docker compose up -d --force-recreate --wait litellm`. Se um bloco de provedor está ativo, ele não
 afeta o grupo de laboratório, mas afeta `atendimento-rapido` e `pesquisa-forte`: neles, a estratégia
 só escolhe entre os destinos de `order: 1`.
