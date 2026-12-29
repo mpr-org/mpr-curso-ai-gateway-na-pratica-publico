@@ -131,10 +131,10 @@ Os comandos usam a forma curta e supõem a `CHAVE` já exportada.
 
 ### 3.5 Laboratório de falha
 
-Derrube o provedor A durante a carga:
+Derrube o provedor A durante a carga, no grupo `lab-roteamento` (o `simulado` em `order: 1`, o `simulado-b` em `order: 2`):
 
 ```bash
-docker compose run --rm -T -e CHAVE -e TAXA=5 -e DURACAO=60s -e TIMEOUT=10s carga
+docker compose run --rm -T -e CHAVE -e MODELO=lab-roteamento -e TAXA=5 -e DURACAO=60s -e TIMEOUT=10s carga
 ```
 
 Em outro terminal, na mesma pasta:
@@ -146,15 +146,22 @@ docker compose start simulado
 
 O `-t 0` derruba na hora. O simulado não trata o sinal de parada: sem o `-t 0`, ele continua respondendo até o Docker matar o contêiner (cerca de 3 s no Docker Engine 29.9.3; o prazo pode ser maior em outras versões).
 
-O que o cliente vê depende do `config.yaml` do gateway. Num teste com dois destinos e a configuração padrão de timeout e tentativas, os pedidos que caíram no destino parado esperaram o `TIMEOUT` do cliente: 38 de 101 ficaram `sem resposta`, mesmo com o outro destino de pé.
+O que o cliente vê depende do `config.yaml` do gateway. Com a queda 15 s depois do início e a volta 20 s depois da queda, nos testes do curso: com o gateway no padrão, as requisições enviadas nos 10 s depois da queda esperaram o `TIMEOUT` do cliente, 51 ou 52 de cerca de 300 `sem resposta`, mesmo com o B de pé, no macOS, no Ubuntu e no Fedora; com `num_retries: 0`, `timeout: 3` e `cooldown_time: 5`, nenhuma ficou sem resposta, e as que esperaram o `timeout` no A levaram cerca de 3,3 s (quando há janela lenta, o p95 da carga fica perto de 3,3 s). A duração da janela lenta muda com o sistema: cerca de 5 s no macOS (4 de 5 rodadas), de nenhuma a 5 s no Ubuntu e cerca de 21 s, em três trechos, no Fedora. A tabela está no README da aula 3.5.
 
 ### 3.6 Balanceamento
 
+Cinco requisições por segundo durante 60 s no `atendimento-rapido`, com o destino A em `rpm: 60` e o B em `rpm: 600`:
+
 ```bash
-docker compose run --rm -T -e CHAVE -e TAXA=5 -e DURACAO=2m carga
+docker compose run --rm -T -e CHAVE -e TAXA=5 -e DURACAO=60s carga
 ```
 
-Veja no Grafana como os pedidos se dividem entre os destinos.
+Nos testes do curso:
+
+- **Limites diferentes** (A 60, B 600): o A parou em 60 e o B atendeu o resto (240 ou 241 de 300 a 301), sem erro para o cliente.
+- **Os dois em 60**, com o `fallbacks` comentado: 120 com sucesso e o resto com `429` (180 ou 181), recusado na hora, sem chegar a nenhum simulado.
+
+O limite de cada destino vale por 60 s a partir da primeira requisição que ele recebe. Não mande nada ao grupo nos 60 s antes da carga: um teste ou um aquecimento abre a janela mais cedo, ela zera no meio da carga e o A passa de 60. O resumo do k6 não mostra quem atendeu: veja a linha **Sucesso por api_base (aula 3.6)** no Grafana.
 
 ### 4.5 Limites de uso
 

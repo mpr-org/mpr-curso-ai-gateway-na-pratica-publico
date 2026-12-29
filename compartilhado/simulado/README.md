@@ -248,7 +248,7 @@ O simulado é um **fake**, um tipo de *test double*: uma implementação de verd
 
 ## Aviso: flags de mock do LiteLLM não funcionam no proxy
 
-`mock_testing_fallbacks`, `mock_testing_context_fallbacks` e `mock_testing_content_policy_fallbacks` são descartados pelo proxy desde a v1.85.0 e não têm efeito na 1.108.21, a versão do curso. Só valem em requisições diretas ao `litellm.Router`, no SDK. A documentação manda testar o fallback provocando um erro real do provedor, que é o que o simulado faz ([reliability](https://docs.litellm.ai/docs/proxy/reliability), [notas da 1.85.0](https://docs.litellm.ai/release_notes/v1.85.0/v1-85-0)). Guias de terceiros ainda ensinam esses flags pelo proxy: não siga.
+`mock_testing_fallbacks`, `mock_testing_context_fallbacks` e `mock_testing_content_policy_fallbacks` são recusados pelo proxy na 1.108.21, a versão do curso: a requisição volta `400` com "Mock testing request params are disabled on this proxy", a menos que o admin ligue `general_settings.dangerously_allow_mock_testing_request_params: true` no `config.yaml` (medido em 22/12/2026). O curso não liga essa opção. A documentação manda testar o fallback provocando um erro real do provedor, que é o que o simulado faz ([reliability](https://docs.litellm.ai/docs/proxy/reliability)). Guias de terceiros ainda ensinam esses flags pelo proxy: não siga.
 
 Não confirmado na 1.108.21: `mock_timeout` e `mock_response` pelo proxy.
 

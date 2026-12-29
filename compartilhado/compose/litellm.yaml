@@ -14,6 +14,12 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      # Cache de DNS do gateway em 10 s, o padrão do aiohttp (o LiteLLM usa 300). No
+      # laboratório, mudar o .env recria um simulado, às vezes com outro IP; com 300 s,
+      # o gateway seguiria no endereço antigo por até 5 minutos.
+      # https://docs.litellm.ai/docs/proxy/config_settings
+      # https://docs.aiohttp.org/en/stable/client_advanced.html#tuning-the-dns-cache
+      AIOHTTP_TTL_DNS_CACHE: "10"
     depends_on:
       postgres:
         condition: service_healthy

@@ -1,0 +1,171 @@
+# Aula 3.5: laboratório de falha.
+# Ponto de partida: a 3.4. O que muda: o lab-roteamento ganha dois níveis de order,
+# o simulado (provedor A) em order 1 e o simulado-b (provedor B) em order 2, e os
+# três ajustes do roteador ficam juntos, para comentar e tirar o comentário de uma vez.
+# O arquivo vem com os três ajustes ativos, o estado do fim da aula: o primeiro
+# ensaio começa comentando as três linhas.
+
+# 1. Lista de modelos.
+model_list:
+  # atendimento-rapido: o modelo mais barato de cada provedor.
+  # Dois níveis: o gateway escolhe entre os destinos de menor order. Se o order 1
+  # falha, a requisição passa para o order 2, o primeiro nível de reserva.
+  - model_name: atendimento-rapido
+    litellm_params:
+      model: openai/simulado
+      api_base: http://simulado:8000/v1
+      api_key: sem-chave
+      order: 1                            # destino principal
+    model_info:                           # preço inventado, para o custo aparecer
+      input_cost_per_token: 0.00001
+      output_cost_per_token: 0.00003
+      max_input_tokens: 100               # janela pequena de propósito (laboratório)
+  - model_name: atendimento-rapido
+    litellm_params:
+      model: openai/simulado
+      api_base: http://simulado-b:8000/v1
+      api_key: sem-chave
+      order: 2                            # 1º nível de reserva
+    model_info:
+      input_cost_per_token: 0.00001
+      output_cost_per_token: 0.00003
+      max_input_tokens: 100               # o mesmo limite nos dois níveis
+  # Blocos de provedor: deixe comentados nesta aula. Se tirar o comentário de um,
+  # ele entra no order 1 junto com o simulado, e o gateway sorteia entre os dois.
+  # OpenAI (OPENAI_API_KEY)
+  # - model_name: atendimento-rapido
+  #   litellm_params:
+  #     model: openai/gpt-6-luna
+  #     api_key: os.environ/OPENAI_API_KEY
+  #     order: 1
+  # Anthropic (ANTHROPIC_API_KEY)
+  # - model_name: atendimento-rapido
+  #   litellm_params:
+  #     model: anthropic/claude-haiku-5-5
+  #     api_key: os.environ/ANTHROPIC_API_KEY
+  #     order: 1
+  # DeepSeek (DEEPSEEK_API_KEY)
+  # - model_name: atendimento-rapido
+  #   litellm_params:
+  #     model: deepseek/deepseek-flash
+  #     api_key: os.environ/DEEPSEEK_API_KEY
+  #     order: 1
+
+  # pesquisa-forte: o modelo forte, de ponta, de cada provedor.
+  - model_name: pesquisa-forte
+    litellm_params:
+      model: openai/simulado
+      api_base: http://simulado:8000/v1
+      api_key: sem-chave
+      order: 2
+    model_info:
+      input_cost_per_token: 0.00002
+      output_cost_per_token: 0.00006
+      # Reserva da janela de contexto: precisa comportar a requisição longa. Um
+      # destino sem max_input_tokens herda o valor de outro com o mesmo model
+      # (openai/simulado): sem esta linha, o 100 do atendimento-rapido valeria aqui.
+      max_input_tokens: 100000
+  # OpenAI (OPENAI_API_KEY)
+  # - model_name: pesquisa-forte
+  #   litellm_params:
+  #     model: openai/gpt-6.3-astra
+  #     api_key: os.environ/OPENAI_API_KEY
+  #     order: 1
+  #   model_info:                         # preço de tabela: falta no mapa da 1.108.21
+  #     input_cost_per_token: 0.000008
+  #     output_cost_per_token: 0.00004
+  #     cache_read_input_token_cost: 0.0000004
+  # Anthropic (ANTHROPIC_API_KEY)
+  # - model_name: pesquisa-forte
+  #   litellm_params:
+  #     model: anthropic/claude-opus-5-5
+  #     api_key: os.environ/ANTHROPIC_API_KEY
+  #     order: 1
+  # DeepSeek (DEEPSEEK_API_KEY)
+  # - model_name: pesquisa-forte
+  #   litellm_params:
+  #     model: deepseek/deepseek-v4-pro
+  #     api_key: os.environ/DEEPSEEK_API_KEY
+  #     order: 1
+
+  # atendimento-reserva: 2º nível de reserva do atendimento-rapido, ligado pelo
+  # fallbacks em router_settings. Aqui, um simulado que já existe; em produção,
+  # outro provedor de verdade.
+  - model_name: atendimento-reserva
+    litellm_params:
+      model: openai/simulado
+      api_base: http://simulado-b:8000/v1
+      api_key: sem-chave
+    model_info:
+      input_cost_per_token: 0.00001
+      output_cost_per_token: 0.00003
+
+  # lab-roteamento: só para as aulas, nenhuma aplicação da Acme pede este nome.
+  # Na 3.5, o grupo do laboratório de falha, em dois níveis de order: o simulado
+  # faz o papel do provedor A e o simulado-b, o do provedor B, a reserva. A carga
+  # da aula pede este grupo.
+  - model_name: lab-roteamento
+    litellm_params:
+      model: openai/simulado
+      api_base: http://simulado:8000/v1
+      api_key: sem-chave
+      order: 1                            # provedor A
+  - model_name: lab-roteamento
+    litellm_params:
+      model: openai/simulado
+      api_base: http://simulado-b:8000/v1
+      api_key: sem-chave
+      order: 2                            # provedor B, a reserva
+
+# 2. Roteador: estratégia, reservas e os três ajustes. Valem para todos os grupos.
+# Depois de editar, recrie o gateway (docker compose up -d --force-recreate --wait litellm).
+router_settings:
+  routing_strategy: simple-shuffle
+  # Reserva: se o atendimento-rapido falhar inteiro (os dois níveis de order),
+  # a requisição vai para o atendimento-reserva.
+  fallbacks:
+    - atendimento-rapido: [atendimento-reserva]
+  # Os três ajustes da 3.4. Para o ensaio com o gateway no padrão, comente as três
+  # linhas e recrie o gateway; para voltar, tire o comentário e recrie de novo.
+  # O cooldown_time é a duração da pausa de um destino que vem falhando, não o
+  # tempo até a troca; 5 também é o padrão da 1.108.21 e fica escrito para não
+  # depender dele.
+  num_retries: 0      # sem nova tentativa: a requisição vai direto para a reserva
+  timeout: 3          # se o destino travar, em 3 s o gateway desiste dele
+  cooldown_time: 5    # por quanto tempo um destino que vem falhando fica de lado
+  # Janela de contexto: com a checagem ligada, o gateway mede a requisição antes de
+  # enviar e descarta o destino em que ele não cabe (max_input_tokens). Sem
+  # destino sobrando, a requisição vai para a reserva por motivo, pesquisa-forte,
+  # diferente da do fallbacks. Se esta lista existir sem o grupo, o erro volta
+  # ao cliente, sem passar pelo fallbacks.
+  enable_pre_call_checks: true
+  context_window_fallbacks:
+    - atendimento-rapido: [pesquisa-forte]
+  # Alias: um nome a mais que leva a um grupo. A aplicação antiga do Atendimento
+  # pede chat-suporte, o nome de antes dos grupos; o alias a leva ao grupo sem
+  # mudar o código.
+  # hidden: true tira o alias da lista de modelos, para nenhuma aplicação nova
+  # adotar o nome antigo. Escreva sempre o hidden (true ou false): na 1.108.21
+  # ele não tem valor padrão.
+  model_group_alias:
+    chat-suporte:
+      model: atendimento-rapido
+      hidden: true
+
+# 3. LiteLLM: o comportamento de cada requisição.
+litellm_settings:
+  drop_params: true
+  # Métricas no /metrics/ para o Prometheus (a partir da 3.2). Só esta linha
+  # liga a exportação.
+  callbacks: ["prometheus"]
+  # As três seguintes são do bloco de observabilidade: o orçamento de times e
+  # chaves aparece mesmo sem tráfego, três rótulos com dado de quem fez a
+  # requisição ficam fora das métricas e o texto das mensagens fica fora dos logs
+  # enviados aos callbacks (efeito a partir da 6.3, com o OpenTelemetry).
+  prometheus_initialize_budget_metrics: true
+  prometheus_exclude_labels: ["client_ip", "user_agent", "user_email"]
+  turn_off_message_logging: true
+
+# 4. Gerais: o próprio gateway.
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
