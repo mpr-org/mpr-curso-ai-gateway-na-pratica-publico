@@ -67,12 +67,12 @@ curl -s -o /dev/null -w '%{http_code} em %{time_total}s\n' \
     "messages": [{"role": "user", "content": "Qual o prazo do pedido 123?"}]}'
 ```
 
-A requisição volta com `408` depois de 13 a 15 segundos: três tentativas de 3 segundos e, depois de
+A requisição volta com `408` depois de 13 a 16 segundos: três tentativas de 3 segundos e, depois de
 cada uma que falha, uma pausa de base meio segundo, 1 s e 2 s, que dobra a cada vez, mais um
 sorteio de até 0,75 s (por isso duas pausas vizinhas às vezes saem quase iguais). A última pausa vem
 depois da terceira tentativa, antes do erro. Sem o
 `-o /dev/null`, o corpo do erro mostra `timeout value=3.0` e `No fallback was attempted`: o grupo
-ainda não tem reserva (fica para a 3.4).
+ainda não tem reserva (fica para a 3.4). Numa máquina carregada, o tempo pode passar de 15 segundos.
 
 ## As tentativas no log do simulado
 
@@ -81,23 +81,28 @@ Espere uns 10 segundos depois do erro (a última tentativa só termina no simula
 acaba) e rode:
 
 ```bash
-docker compose logs --since 1m simulado-b | grep 'POST /v1/chat/completions'
+docker compose logs --tail 6 simulado-b | grep 'POST /v1/chat/completions'
 ```
 
 São três linhas: a requisição original e as duas novas tentativas. O `200` de cada linha é a visão
 do simulado, que terminou de dormir os 10 segundos; o gateway já tinha desistido de cada uma no
-`timeout`.
+`timeout`. Cada tentativa deixa duas linhas no log, a da requisição e o aviso de que o cliente
+desistiu: as 6 últimas são as três tentativas da requisição mais recente, por mais tempo que tenha
+passado.
 
 ## A contagem no log do gateway
 
 O gateway também escreve quantas novas tentativas fez, e a linha já está lá quando o erro chega:
 
 ```bash
-docker compose logs --since 1m litellm | grep -o 'LiteLLM Retried: [0-9]* times' | tail -1
+docker compose logs litellm | grep -o 'LiteLLM Retried: [0-9]* times' | tail -1
 ```
 
 `LiteLLM Retried: 2 times` são as duas novas tentativas, além da original. O gateway conta só as
-novas tentativas (2); o log do `simulado-b` mostra todas as requisições que chegaram a ele (3).
+novas tentativas (2); o log do `simulado-b` mostra todas as requisições que chegaram a ele (3). O
+`tail -1` fica com a contagem da requisição mais recente. Aqui não cabe o `--tail 6` do simulado:
+a checagem de saúde do gateway e a coleta do Prometheus escrevem no log a cada poucos segundos, e
+a linha da contagem sai das últimas em menos de 20 segundos.
 
 ## Mudar o número de tentativas
 
@@ -154,7 +159,7 @@ e a senha copiada. Na linha **Latência, TTFT, erros e gasto**:
   depois de recriar o gateway não aparece: ela cria a série, e a taxa só conta a partir da segunda.
   Por isso, duas vezes.
 - **Latência total: média, p50 e p95** fica vazio. O gateway só registra a latência de requisição que
-  deu certo: os 13 a 15 segundos de quem recebeu o `408` ficam de fora.
+  deu certo: os 13 a 16 segundos de quem recebeu o `408` ficam de fora.
 
 As novas tentativas não aparecem em nenhum quadro. Na linha **Deployments, cooldown e fallback
 (aula 3.5)**, **Falhas de requisição por api_base e status** conta uma falha por requisição, não por
@@ -215,8 +220,7 @@ Sem o `--profile observabilidade`, o Prometheus e o Grafana ficam no ar.
 `docker compose --profile observabilidade up -d --wait` depois do `printf`.
 
 **O log mostra menos linhas que o esperado.** A última tentativa ainda não terminou no simulado:
-espere os 10 segundos da latência e rode o `grep` de novo. Mais de 1 minuto depois da requisição, o
-`--since 1m` já não pega as primeiras.
+espere os 10 segundos da latência e rode o `grep` de novo.
 
 **Logo depois de mudar o `.env`, a requisição volta `408` e o log do `simulado-b` não tem nenhuma
 linha.** O `up -d` recriou o `simulado-b`, às vezes com outro endereço na rede, e o gateway guarda o
